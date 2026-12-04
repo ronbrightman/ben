@@ -405,12 +405,13 @@ function parseSched(txt){const out=[],now=new Date();let dctx=null,pre='',blk=0;
     if(/(?:ב)?כל (?:יום|הימים)/.test(s)){days=[0,1,2,3,4,5,6];s=s.replace(/(?:ב)?כל (?:יום|הימים)/,' ')}
     if(!days&&(m=s.match(new RegExp(`(?:(?:ימים|יום|ימי)\\s+)?(${FULL.join('|')}|[${LET}]['׳]?)\\s*(?:-|עד)\\s*(${FULL.join('|')}|[${LET}]['׳]?)(?=[\\s,:·]|$)`)))){const a=di(m[1]),b=di(m[2]);if(a>=0&&b>a){days=[];for(let i=a;i<=b;i++)days.push(i);s=s.replace(m[0],' ')}}
     if(!days){const f=[];dayTok.lastIndex=0;while((m=dayTok.exec(s))){const i=di(m[1]||m[2]);if(i>=0&&!f.includes(i))f.push(i)}if(f.length){days=f;single=f.length===1;s=s.replace(dayTok,' ')}}
-    s=s.replace(/(^|\s)(בשעה|משעה|בין|ב-|מ-)(?=\s|$|[,.])/g,' ').replace(/\s*,(\s*,)+/g,',');
+    s=s.replace(/(^|\s)(בשעה|משעה|בין|ב-|מ-)(?=\s|$|[,.])/g,' ').replace(/\(\s*\)/g,' ').replace(/\s+,/g,',').replace(/\s*,(\s*,)+/g,',').replace(/^[\s\-–,:]+/,'');
     let title=s.split('·').map(x=>x.replace(/^[\s:,\-•*.]+|[\s:,\-•*.]+$/g,'').replace(/\s{2,}/g,' ')).filter(Boolean).join(' · ');
     if(!start&&!date){
       if(days&&!title){dctx=days;continue}                       // כותרת יום
       if(!days&&/:\s*$/.test(raw.trim())&&title&&title.split(/\s+/).length<=4){pre=title;dctx=null;blk++;continue} // כותרת קבוצה (קצרה)
       out.push({_skip:true,title:raw.trim()});continue}          // ברכה/הערה
+    const prev=out[out.length-1];if(start&&!days&&!date&&prev&&prev.date&&!prev.start&&!prev._skip){prev.start=start;prev.end=end&&toM(end)>toM(start)?end:'';prev.title+=' · '+raw.replace(/\s*\|\s*/g,', ').replace(/\s+/g,' ').trim();continue}
     const dctxUsed=!days&&!date&&!!dctx;if(dctxUsed)days=dctx;
     if(pre&&!title.includes(pre))title=pre+(title?' · '+title:'');
     if(!title)title='אירוע';
