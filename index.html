@@ -135,8 +135,8 @@ h2{font-size:16px;margin:18px 2px 8px;color:var(--mut);font-weight:500}
 .cnt button{width:32px;height:32px;border-radius:10px;background:var(--card2);border:1px solid var(--line);font-size:18px;font-weight:700}
 .cnt output{min-width:22px;text-align:center;font-weight:700}
 /* admin */
-.tabs{display:flex;gap:6px;margin:14px 0 12px}
-.tabs button{flex:1;padding:9px 2px;border-radius:12px;background:var(--card);border:1.5px solid var(--line);font-size:12.5px;font-weight:700;white-space:nowrap}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 12px}
+.tabs button{flex:1 1 22%;min-width:0;padding:9px 2px;border-radius:12px;background:var(--card);border:1.5px solid var(--line);font-size:12.5px;font-weight:700;white-space:nowrap}
 .tabs button.on{background:var(--orange);border-color:var(--orange);color:#111}
 .note{font-size:12.5px;color:var(--mut);line-height:1.5;margin:8px 2px}
 canvas#cf{position:fixed;inset:0;pointer-events:none;z-index:80}
@@ -482,7 +482,7 @@ history(){const all=S.ledger.concat(S.money.map(x=>Object.assign({},x,{isM:1})))
 sched(){const today=new Date(),wd=today.getDay();
   const tl=evsOn(today),nowM=today.getHours()*60+today.getMinutes();
   const rows=tl.map(e=>{const s=toM(e.start),en=!e.start?1440:e.end?toM(e.end):s+45,st=en<=nowM?'past':(s<=nowM?'now':'');return `<div class="li ev ${st}"><div class="ic">${e.icon}</div><div class="t"><b>${esc(e.title)}</b><small>${evT(e)}${e.date?' · חד-פעמי':''}${rideFor(e)}</small></div>${st==='now'?'<span class="badge b-ok">עכשיו</span>':''}<div class="acts"><button data-act="evdel" data-id="${e.id}">🗑️</button></div></div>`}).join('');
-  return `<h1 class="page">הלו״ז שלי 📅</h1><button class="btn cy" style="margin-bottom:10px" data-act="evadd">➕ הוסף ללו״ז</button><div class="tabs">${[['d','היום'],['w','לפי שבועות']].map(([k,l])=>`<button class="${schTab===k?'on':''}" data-act="schtab" data-k="${k}">${l}</button>`).join('')}</div>
+  return `<h1 class="page">הלו״ז שלי 📅</h1><div class="row2" style="grid-auto-rows:auto;margin-bottom:10px"><button class="btn cy" style="min-height:0" data-act="evadd">➕ הוסף פריט</button><button class="btn" style="min-height:0" data-act="schpaste">🪄 הדבק הודעה (אבא)</button></div><div class="tabs">${[['d','היום'],['w','לפי שבועות']].map(([k,l])=>`<button class="${schTab===k?'on':''}" data-act="schtab" data-k="${k}">${l}</button>`).join('')}</div>
   ${schTab==='d'?`<h2>${DAYS[wd]} · ${fD(today.getTime()).split(' ·')[0]}</h2>${tl.length?`<div class="list">${rows}</div>`:'<div class="list"><div class="empty">אין כלום היום. יום חופשי! 😎</div></div>'}`
   :(()=>{const s0=schOff*7,a=new Date(today.getFullYear(),today.getMonth(),today.getDate()+s0),z=new Date(a.getFullYear(),a.getMonth(),a.getDate()+6),f=x=>fD(x.getTime()).split(' ·')[0].slice(0,5);
     return `<div class="month" style="margin-bottom:6px"><button class="arr" data-act="schoff" data-k="-1" ${schOff<=0?'style="opacity:.25"':''} aria-label="קודם">›</button><div class="ml"><b>${schOff===0?'7 הימים הקרובים':schOff===1?'השבוע שאחרי':`בעוד ${schOff} שבועות`}</b><small>${f(a)} – ${f(z)}</small></div><button class="arr" data-act="schoff" data-k="1" aria-label="הבא">‹</button></div>`})()+[0,1,2,3,4,5,6].map(i=>{i+=schOff*7;const d=new Date(today.getFullYear(),today.getMonth(),today.getDate()+i),L=evsOn(d);return `<h2 ${i===0?'style="color:var(--lime)"':''}>${i===0?'⭐ היום · ':i===1?'מחר · ':''}${DAYS[d.getDay()]} · ${fD(d.getTime()).split(' ·')[0].slice(0,5)}${L.length?'':' <small style="opacity:.6;font-weight:400">· פנוי</small>'}</h2>${L.length?evList(L,false):''}`}).join('')}`},
@@ -573,7 +573,7 @@ function openCalc(d){const T=num(d.pts),c=JSON.parse(JSON.stringify(d.calc||{dad
 /* ============ flows ============ */
 function pinGate(stay){const ov=modal(`<h3>רק לאבא 🔐</h3><div class="fld"><label>קוד</label><input id="pp" type="password" inputmode="numeric" autocomplete="off"></div><button class="btn or" data-sv>כניסה</button>`,{center:true});
   const i=ov.querySelector('#pp');setTimeout(()=>i.focus(),80);
-  const tryIt=()=>{if(i.value===String(S.pin)){ov.remove();admin=true;if(stay){render();alertBox('מצב אבא פעיל 🔓 עכשיו אפשר לערוך ולמחוק','👍','סגור');return}route='admin';if(S.dreams.some(d=>d.ok===false))adminTab='dreams';render()}else{ov.remove();alertBox('אופס! ניסית לפרוץ לכספת? אין מעבר!','🚨')}};
+  const tryIt=()=>{if(i.value===String(S.pin)){ov.remove();admin=true;if(stay){render();alertBox('מצב אבא פעיל 🔓 עכשיו אפשר לערוך ולמחוק','👍','סגור');return}route='admin';if(adminTab!=='sched'&&S.dreams.some(d=>d.ok===false))adminTab='dreams';render()}else{ov.remove();alertBox('אופס! ניסית לפרוץ לכספת? אין מעבר!','🚨')}};
   ov.querySelector('[data-sv]').onclick=tryIt;i.onkeydown=e=>{if(e.key==='Enter')tryIt()}}
 function drawFlow(){const today=dayKey();
   if(S.draw&&S.draw.day===today){showPrize(S.draw,false);alertBox('בן, פנדל אחד ביום! תחזור מחר לבעוט שוב','⚽','סבבה');setTimeout(()=>{const o=[...document.querySelectorAll('.ov')].pop();o&&o.querySelector('.alert p').insertAdjacentHTML('afterend',`<div class="note" style="margin:-6px 0 14px">נפתח שוב בעוד <b class="cdn" style="color:var(--cyan)">${toMidnight()}</b></div>`)},0);return}
@@ -664,6 +664,7 @@ document.addEventListener('click',e=>{
   case'prdel':{const x=S.promos.find(y=>y.id===id);if(x)ask(`למחוק את המבצע "${x.head}"?`,()=>{S.promos=S.promos.filter(y=>y.id!==id);save();render()},'כן, מחק');break}
   case'prview':promoPop(true);break;
   case'prgo':{document.querySelectorAll('.ov').forEach(o=>o.remove());if(b.dataset.k==='task'){go('tasks');taskPick()}else go('shop');break}
+  case'schpaste':adminTab='sched';if(admin)go('admin');else pinGate();break;
   case'schtab':schTab=b.dataset.k;schOff=0;render();break;
   case'schoff':schOff=Math.max(0,Math.min(52,schOff+num(b.dataset.k)));render();scrollTo(0,0);break;
   case'evadd':form('➕ פריט חדש בלו״ז',[{label:'מה?',val:'',req:true,ph:'למשל: יום הולדת לנועם'},{label:'תאריך',type:'date',val:dayKey(),req:true},{label:'משעה',type:'time',val:''},{label:'עד שעה (לא חובה)',type:'time',val:''},{label:'חוזר?',type:'select',val:'once',opts:[{v:'once',t:'פעם אחת – רק בתאריך הזה'},{v:'week',t:'כל שבוע – באותו יום'}]}],v=>{
