@@ -178,7 +178,7 @@ function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
 function migrate(s){s=s&&s.tasks?s:defaults();s.ratio=1;s.fixedDraws=s.fixedDraws||{};
   if(!s.fixedSeed1){s.fixedDraws['2026-11-18']=7;s.fixedSeed1=true}if(!s.tiktok14)s.tiktok14='2028-03-24';
   if(!s.openSet){s.money.push({id:uid(),ts:Date.now(),name:'יתרת פתיחה – הכסף של בן אצל אבא',amt:2260,icon:'💰'});s.openSet=true}
-  ['ledger','money','requests','dreams','surprises','tasks','rewards','events','promos'].forEach(k=>s[k]=s[k]||[]);
+  ['ledger','money','requests','dreams','surprises','tasks','rewards','events','promos','invest'].forEach(k=>s[k]=s[k]||[]);
   s.dreams.filter(d=>d.ok!==false).forEach(d=>{if(!s.rewards.some(r=>r.id===d.id))s.rewards.push({id:d.id,icon:d.icon&&d.icon!=='🚀'?d.icon:'🎁',name:d.name,desc:d.notes||'',pts:num(d.target),unit:'',calc:d.calc})});
   s.dreams=s.dreams.filter(d=>d.ok===false);
   if(s.allowAmt==null)s.allowAmt=100;if(!s.allowDone)s.allowDone='2026-11';return s}
@@ -351,6 +351,38 @@ function promoPop(preview){if(admin&&!preview)return;const k=dayKey()+(new Date(
     return `<div class="pc"><div class="pf">🔥</div><h3>${esc(x.head)}</h3><div class="pd">${tg.icon} ${esc(tg.name)}<br>${isT?`במקום <s dir="ltr">${isR?was:fN(was)}</s> ← <b dir="ltr">${isR?now:fN(now)}</b> <b>נק'</b>`:`במקום <s dir="ltr">${isR?was:fN(was)}</s> ← <b dir="ltr">${isR?now:fN(now)}</b> <b>נק'</b>`}${tg.unit?' ל'+esc(tg.unit):''}</div><div class="note" style="text-align:center">⏳ עד ${promoUntil(x)}</div>
     <button class="btn ${isT?'pri':'cy'}" data-act="prgo" data-k="${x.kind}" ${admin?'disabled style="opacity:.5"':''}>${isT?'⚽ למשימות':'🛒 לחנות'}</button></div>`}).join('')}</div>`,{center:true});boom()}
 
+/* ============ investments ============ */
+// השקעה: {id, ts, sym, name, src:'pts'|'cash', ils, rate, usd, status:'pending'|'open'|'sellreq'|'sold'|'cancel', buyPrice, shares, buyTs, sellPrice, sellRate, sellUsd, sellIls, sellTs}
+let MKT=null,MKTERR=false,mktBusy=false;
+const usd=v=>'$'+(Math.round(num(v)*100)/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const qp=s=>MKT&&MKT.quotes&&MKT.quotes[s]?MKT.quotes[s].price:null;
+async function mktLoad(syms,force){if(mktBusy&&!force)return;mktBusy=true;try{const r=await fetch('/api/market?s='+encodeURIComponent((syms||[]).join(',')));if(!r.ok)throw 0;const j=await r.json();MKT={t:Date.now(),usdils:j.usdils,quotes:Object.assign({},MKT&&MKT.quotes,j.quotes)};MKTERR=!j.usdils}catch(e){MKTERR=true}mktBusy=false;if(route==='invest'&&!document.querySelector('.ov'))render()}
+const POP=[['NVDA','Nvidia'],['AAPL','Apple'],['MSFT','Microsoft'],['GOOGL','Google'],['AMZN','Amazon'],['TSLA','Tesla'],['META','Meta'],['NFLX','Netflix'],['TTWO','Take-Two (GTA)'],['EA','EA Sports'],['SONY','Sony (PlayStation)'],['NKE','Nike'],['DIS','Disney'],['SPY','S&P 500 (500 החברות הגדולות)'],['QQQ','Nasdaq 100']];
+async function invNew(){if(!MKT||!MKT.usdils)await mktLoad([],true);if(!MKT||!MKT.usdils){alertBox('לא הצלחתי לטעון את שער הדולר. נסה שוב עוד רגע','💱');return}
+  const R=MKT.usdils,P=Math.max(0,PTS()),C=Math.max(0,CASH());let pick=null;
+  const ov=modal(`<h3>📈 השקעה חדשה</h3>
+  <div class="fld"><label>מאיפה הכסף?</label><select id="iv_src"><option value="pts">⭐ מהנקודות שלי (יש ${fN(P)} נק' = ₪${fN(toCash(P))})</option><option value="cash">🏦 מהקופה אצל אבא (₪${fN(C)})</option></select></div>
+  <div class="fld"><label>כמה ₪ להשקיע?</label><input id="iv_amt" inputmode="decimal" placeholder="0"></div>
+  <div class="bal" style="padding:10px;margin-bottom:12px"><small>יושקע בדולרים (שער היום $1 = ₪${R.toFixed(3)})</small><div class="big" id="iv_usd" dir="ltr" style="font-size:32px">$0.00</div></div>
+  <div class="fld"><label>באיזו מניה?</label><div class="epick" id="iv_pop">${POP.map(([s,n])=>`<button type="button" data-s="${s}" style="width:auto;padding:0 10px;font-size:13px;height:34px">${esc(n)}</button>`).join('')}</div></div>
+  <div class="fld"><label>או חפש מניה אחרת (באנגלית, למשל: nintendo)</label><input id="iv_q" placeholder="חיפוש..."><div id="iv_res"></div></div>
+  <div class="note" id="iv_sel" style="text-align:center">לא נבחרה מניה</div>
+  <button class="btn pri" data-sv>📨 שלח לאבא לקנייה</button>`);
+  const amt=ov.querySelector('#iv_amt'),src=ov.querySelector('#iv_src'),out=ov.querySelector('#iv_usd'),sel=ov.querySelector('#iv_sel');
+  const upd=()=>{out.textContent=usd(num(amt.value)/R)};amt.addEventListener('input',upd);
+  const choose=async(s,n)=>{pick={sym:s,name:n};ov.querySelectorAll('#iv_pop button').forEach(b=>b.className=b.dataset.s===s?'on':'');sel.innerHTML=`נבחרה: <b>${esc(n)}</b> <span dir="ltr">(${esc(s)})</span> · טוען מחיר...`;
+    await mktLoad([s],true);const q=qp(s);if(pick&&pick.sym===s)sel.innerHTML=q?`נבחרה: <b>${esc(n)}</b> <span dir="ltr">(${esc(s)})</span> · מחיר עכשיו <b dir="ltr">${usd(q)}</b>`:`⚠️ לא מצאתי מחיר ל-${esc(s)}. בחר מניה אחרת`;if(!q)pick=null};
+  ov.querySelectorAll('#iv_pop button').forEach(b=>b.onclick=()=>choose(b.dataset.s,b.textContent));
+  let qt;ov.querySelector('#iv_q').addEventListener('input',e=>{clearTimeout(qt);const v=e.target.value.trim();if(v.length<2){ov.querySelector('#iv_res').innerHTML='';return}
+    qt=setTimeout(async()=>{try{const j=await (await fetch('/api/market?q='+encodeURIComponent(v))).json();ov.querySelector('#iv_res').innerHTML=(j.results||[]).length?`<div class="list" style="margin-top:6px">${j.results.map(r=>`<button type="button" class="li" style="width:100%;text-align:right" data-s="${esc(r.sym)}" data-n="${esc(r.name)}"><div class="t"><b>${esc(r.name)}</b><small dir="ltr">${esc(r.sym)} · ${esc(r.exch||'')}</small></div></button>`).join('')}</div>`:'<div class="note">לא נמצא. נסה שם אחר באנגלית</div>';
+      ov.querySelectorAll('#iv_res [data-s]').forEach(b=>b.onclick=()=>{choose(b.dataset.s,b.dataset.n);ov.querySelector('#iv_res').innerHTML=''})}catch(e){}},400)});
+  ov.querySelector('[data-sv]').onclick=()=>{const a=Math.round(num(amt.value)*100)/100,s=src.value;
+    if(!(a>0)){alertBox('כמה להשקיע?','✍️');return}if(!pick){alertBox('בחר מניה','📈');return}
+    if(s==='pts'&&a>toCash(Math.max(0,PTS()))){alertBox('אין לך מספיק נקודות 😅','🪙');return}if(s==='cash'&&a>Math.max(0,CASH())){alertBox('אין מספיק כסף בקופה 😅','🏦');return}
+    const u=Math.round(a/R*100)/100;ask(`להשקיע ₪${fN(a)} (${usd(u)}) ב-${pick.name}? ${s==='pts'?`ירדו ${fN(a)} נק'`:`ירדו ₪${fN(a)} מהקופה`}`,()=>{
+      const id=uid(),nm=`השקעה: ${pick.name}`;if(s==='pts')addLedger('invest',nm,-a,'📈','',{inv:id});else S.money.push({id:uid(),ts:Date.now(),name:nm,amt:-a,icon:'📈',by:admin?'אבא':'בן',inv:id});
+      S.invest.push({id,ts:Date.now(),sym:pick.sym,name:pick.name,src:s,ils:a,rate:R,usd:u,status:'pending'});save();ov.remove();route='invest';render();alertBox(`נשלח לאבא! הוא יקנה ${pick.name} ב-${usd(u)} באיטורו 📨`,'📈','סבבה')},'כן, להשקיע')}}
+
 /* ============ man city games ============ */
 let CITY=null,CITYERR=false,cityBusy=false;
 async function cityLoad(){if(cityBusy)return;cityBusy=true;try{const r=await fetch('/api/city');if(!r.ok)throw 0;const j=await r.json();CITY={t:Date.now(),games:j.games||[]};CITYERR=false}catch(e){CITYERR=!CITY}cityBusy=false;if(route==='city'&&!document.querySelector('.ov'))render()}
@@ -448,7 +480,7 @@ function boom(){
   const t0=performance.now();(function f(t){x.clearRect(0,0,c.width,c.height);P.forEach(p=>{p.vy+=.35;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.a+=p.va;x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle=p.c;x.fillRect(-p.r/2,-p.r/4,p.r,p.r/2);x.restore()});t-t0<3000?requestAnimationFrame(f):c.remove()})(t0)}
 
 /* ============ nav ============ */
-const NAV=[['home','🏟️','בית'],['tasks','⚽','משימות'],['shop','👕','חנות'],['sched','📅','לו״ז'],['city','💙','סיטי'],['history','📜','היסטוריה'],['bank','🏦','הקופה']];
+const NAV=[['home','🏟️','בית'],['tasks','⚽','משימות'],['shop','👕','חנות'],['sched','📅','לו״ז'],['city','💙','סיטי'],['invest','📈','השקעות'],['history','📜','היסטוריה'],['bank','🏦','הקופה']];
 function go(r){if(r==='admin'&&!admin){pinGate();return}route=r;render();scrollTo(0,0)}
 function renderNav(){$('#nav').innerHTML=NAV.map(([k,i,t])=>`<button class="${route===k?'on':''}" data-go="${k}"><span>${i}</span>${t}</button>`).join('');
   $('#chip').innerHTML=admin?`<button data-act="lock">🔓 מצב אבא פעיל · לחץ לנעילה</button>`:''}
@@ -490,6 +522,21 @@ city(){if(!CITY||Date.now()-CITY.t>6e5)cityLoad();if(!CITY)return `<h1 class="pa
   const G=CITY.games,up=G.filter(g=>g.state!=='post'),past=G.filter(g=>g.state==='post').reverse(),nx=up[0];
   return `<h1 class="page">המשחקים של סיטי 💙</h1>${nx?gameHero(nx):''}<h2>📅 המשחקים הבאים</h2>${up.length>1?`<div class="list">${up.slice(1,9).map(gameRow).join('')}</div>`:'<div class="list"><div class="empty">אין עוד משחקים בלו״ז</div></div>'}
   <h2>✅ תוצאות אחרונות</h2>${past.length?`<div class="list">${past.slice(0,8).map(gameRow).join('')}</div>`:''}<div class="note" style="text-align:center;margin-top:10px">פרמייר ליג, ליגת האלופות וגביעים · מקור: ESPN</div>`},
+invest(){const syms=[...new Set(S.invest.filter(x=>x.status!=='cancel').map(x=>x.sym))];if(!MKT||Date.now()-MKT.t>3e5||syms.some(s=>!(MKT.quotes||{})[s]))mktLoad(syms);
+  const L=S.invest.slice().sort((a,b)=>b.ts-a.ts),pend=L.filter(x=>x.status==='pending'),open=L.filter(x=>x.status==='open'||x.status==='sellreq'),sold=L.filter(x=>x.status==='sold');
+  const val=x=>{const q=qp(x.sym);return q?x.shares*q:null};let tv=0,tc=0,known=true;open.forEach(x=>{const v=val(x);if(v==null)known=false;else{tv+=v;tc+=x.usd}});
+  const g=tv-tc,gp=tc?g/tc*100:0,cls=v=>v>=0?'plus':'minus';
+  return `<h1 class="page">ההשקעות שלי 📈</h1>
+  <div class="bal" style="margin-bottom:10px"><small>שווי התיק (מניות שנקנו)</small><div class="big" dir="ltr">${usd(tv)}</div>
+  <div class="sub">${open.length&&known?`<span class="pill ${cls(g)}" dir="ltr">${g>=0?'▲':'▼'} ${usd(Math.abs(g))} (${gp>=0?'+':''}${gp.toFixed(1)}%)</span>`:''}${pend.length?`<span class="pill">⏳ ממתין לקנייה: <span dir="ltr">${usd(pend.reduce((a,x)=>a+x.usd,0))}</span></span>`:''}</div></div>
+  <button class="btn cy" style="min-height:54px;font-size:17px" data-act="invnew">➕ השקעה חדשה</button>
+  <div class="note" style="text-align:center">${MKT&&MKT.usdils?`💱 השער היום: $1 = ₪${MKT.usdils.toFixed(3)}`:MKTERR?'לא הצלחתי לטעון שערים 🙃':'טוען שערים...'} · אבא קונה בשבילך באיטורו</div>
+  ${pend.length?`<h2>⏳ מחכה שאבא יקנה</h2><div class="list">${pend.map(x=>`<div class="li"><div class="ic">📝</div><div class="t"><b style="white-space:normal">${esc(x.name)} <small dir="ltr" style="opacity:.7">${esc(x.sym)}</small></b><small>${fD(x.ts)} · ₪${fN(x.ils)} ${x.src==='pts'?'(מנקודות)':'(מהקופה)'} → <span dir="ltr">${usd(x.usd)}</span> בשער ${x.rate.toFixed(3)}</small></div>${admin?`<div class="acts"><button data-act="invbuy" data-id="${x.id}" title="קניתי">✅</button><button data-act="invcancel" data-id="${x.id}" title="בטל">❌</button></div>`:`<div class="acts"><button data-act="invcancel" data-id="${x.id}">🗑️</button></div>`}</div>`).join('')}</div>`:''}
+  <h2>📊 המניות שלי</h2>${open.length?`<div class="list">${open.map(x=>{const v=val(x),gg=v==null?null:v-x.usd,pp=gg==null?0:gg/x.usd*100;return `<div class="li"><div class="ic">${x.status==='sellreq'?'💸':'📈'}</div><div class="t"><b style="white-space:normal">${esc(x.name)} <small dir="ltr" style="opacity:.7">${esc(x.sym)}</small></b><small>הושקע <span dir="ltr">${usd(x.usd)}</span> ב-${fD(x.buyTs).split(' ·')[0]} · קנייה <span dir="ltr">${usd(x.buyPrice)}</span> · עכשיו <span dir="ltr">${qp(x.sym)?usd(qp(x.sym)):'…'}</span>${x.status==='sellreq'?' · <b style="color:var(--orange)">ביקשת למכור</b>':''}</small></div>
+    <span class="v ${gg==null?'':cls(gg)}" dir="ltr" style="text-align:left">${v==null?'…':usd(v)}<br><small>${gg==null?'':(gg>=0?'+':'−')+usd(Math.abs(gg))+' ('+(pp>=0?'+':'')+pp.toFixed(1)+'%)'}</small></span>
+    <div class="acts">${admin&&x.status==='sellreq'?`<button data-act="invsold" data-id="${x.id}" title="מכרתי">✅</button>`:''}${x.status==='open'?`<button data-act="invsell" data-id="${x.id}" title="למכור">💸</button>`:''}</div></div>`}).join('')}</div>`:'<div class="list"><div class="empty">עוד אין מניות. אפשר להתחיל מהשקעה קטנה! 🌱</div></div>'}
+  ${sold.length?`<h2>✅ נמכרו</h2><div class="list">${sold.map(x=>{const gg=x.sellUsd-x.usd;return `<div class="li"><div class="ic">🏁</div><div class="t"><b style="white-space:normal">${esc(x.name)} <small dir="ltr" style="opacity:.7">${esc(x.sym)}</small></b><small>${fD(x.sellTs).split(' ·')[0]} · נכנסו ₪${fN(x.sellIls)} לקופה</small></div><span class="v ${cls(gg)}" dir="ltr">${gg>=0?'+':'−'}${usd(Math.abs(gg))}</span></div>`}).join('')}</div>`:''}
+  <div class="note" style="text-align:center;margin-top:10px">מחירים מעודכנים כל כמה דקות (מקור: Yahoo Finance). מניות עולות ויורדות – זה חלק מהמשחק 📉📈</div>`},
 bank(){const mb=monthBtn('bank',S.money,'₪');
   return `<h1 class="page">הקופה אצל אבא 🏦</h1>
   <div class="bal" style="margin-bottom:12px"><small>הכסף שלי אצל אבא</small><div class="big">₪${fN(CASH())}</div><div class="sub"><span class="pill">שער: ${fN(S.ratio)} נק' = ₪1</span><span class="pill">⚡ ${fN(PTS())} נק' = ₪${fN(toCash(PTS()))}</span></div></div>
@@ -498,14 +545,14 @@ bank(){const mb=monthBtn('bank',S.money,'₪');
   ${pendingList(['convert'])}<h2>${mb.m.label}</h2>
   ${mb.m.items.length?`<div class="list">${mb.m.items.map(x=>`<div class="li"><div class="ic">${x.icon||'💵'}</div><div class="t"><b>${esc(x.name)}</b><small>${fD(x.ts)}${x.by?' · נרשם ע"י '+x.by:''}${x.note?' · '+esc(x.note):''}</small></div><span class="v ${x.amt>=0?'plus':'minus'}">₪${fN(x.amt)}</span><div class="acts"><button data-act="medit" data-id="${x.id}">✏️</button><button data-act="mdel" data-id="${x.id}">🗑️</button></div></div>`).join('')}</div>`:`<div class="list"><div class="empty">אין תנועות בחודש הזה</div></div>`}`},
 admin(){const pend=S.requests.filter(x=>x.status==='pending').length;
-  const dp=S.dreams.filter(d=>d.ok===false).length;
+  const dp=S.dreams.filter(d=>d.ok===false).length+S.invest.filter(x=>x.status==='pending'||x.status==='sellreq').length;
   const tabs=[['adjust','± יתרות'],['dreams',`בקשות${dp?' ('+dp+')':''}`],['tasks','משימות'],['rewards','חנות'],['surprises','הגרלה'],['sched','לו״ז'],['promo','מבצעים'],['settings','הגדרות']];
   let body='';
   if(adminTab==='approve'){const r=S.requests.slice().sort((a,b)=>(a.status==='pending'?0:1)-(b.status==='pending'?0:1)||b.ts-a.ts).slice(0,40);
     const K={task:'משימה',reward:'חנות',surprise:'הגרלה',convert:'המרה לכסף'};
     body=r.length?`<div class="list">${r.map(x=>`<div class="li"><div class="ic">${x.icon}</div><div class="t"><b>${esc(x.name)}</b><small>${K[x.kind]} · ${fD(x.ts)}${x.kind==='convert'?` · ₪${fN(x.amt)}`:''}</small></div><span class="v ${x.kind==='reward'||x.kind==='convert'?'minus':'plus'}">${x.pts?(x.kind==='reward'||x.kind==='convert'?'-':'+')+fN(x.pts):''}</span>${x.status==='pending'?`<div class="acts"><button data-act="ok" data-id="${x.id}" title="אושר">✅</button><button data-act="no" data-id="${x.id}" title="לא אושר">❌</button></div>`:`<span class="badge ${x.status==='approved'?'b-ok':'b-no'}">${x.status==='approved'?'אושר':'נדחה'}</span>`}</div>`).join('')}</div>`:`<div class="list"><div class="empty">אין בקשות. שקט חשוד... 🕵️</div></div>`}
   if(adminTab==='dreams'){const L=S.dreams.slice().sort((a,b)=>b.ts-a.ts);
-    body=`<div class="note">דברים שבן ביקש להוסיף לחנות. ✅ מאשר במחיר שהציע, ✏️ קובע מחיר אחר ומאשר, ❌ לא מאשר. אחרי אישור זה נכנס לחנות.</div><div class="list">${L.length?L.map(d=>`<div class="li"><div class="ic">${d.icon||'🚀'}</div><div class="t"><b>${esc(d.name)}</b><small>${fD(d.ts)}${d.notes?' · '+esc(d.notes):''}</small></div><span class="v">${fN(d.target)} נק'</span>${d.ok===false?`<div class="acts"><button data-act="dok" data-id="${d.id}">✅</button><button data-act="dprice" data-id="${d.id}">✏️</button><button data-act="dno" data-id="${d.id}">❌</button></div>`:`<span class="badge b-ok">מאושר</span>`}</div>`).join(''):'<div class="empty">אין בקשות חדשות</div>'}</div>`}
+    const ip=S.invest.filter(x=>x.status==='pending'||x.status==='sellreq').length;body=`${ip?`<button class="btn or" style="margin-bottom:10px" data-go="invest">📈 ${ip} הוראות השקעה מחכות לך – לטאב השקעות</button>`:''}<div class="note">דברים שבן ביקש להוסיף לחנות. ✅ מאשר במחיר שהציע, ✏️ קובע מחיר אחר ומאשר, ❌ לא מאשר. אחרי אישור זה נכנס לחנות.</div><div class="list">${L.length?L.map(d=>`<div class="li"><div class="ic">${d.icon||'🚀'}</div><div class="t"><b>${esc(d.name)}</b><small>${fD(d.ts)}${d.notes?' · '+esc(d.notes):''}</small></div><span class="v">${fN(d.target)} נק'</span>${d.ok===false?`<div class="acts"><button data-act="dok" data-id="${d.id}">✅</button><button data-act="dprice" data-id="${d.id}">✏️</button><button data-act="dno" data-id="${d.id}">❌</button></div>`:`<span class="badge b-ok">מאושר</span>`}</div>`).join(''):'<div class="empty">אין בקשות חדשות</div>'}</div>`}
   if(adminTab==='tasks'||adminTab==='rewards'){const L=S[adminTab];
     body=`<button class="btn pri" data-act="anew">+ ${adminTab==='tasks'?'משימה':'פרס'} חדש${adminTab==='tasks'?'ה':''}</button><div class="list" style="margin-top:10px">${L.length?L.map(x=>`<div class="li"><div class="ic">${x.icon}</div><div class="t"><b>${esc(x.name)}</b><small>${esc(x.desc||'')}</small></div><span class="v ${adminTab==='tasks'?'plus':''}">${fN(x.pts)} נק'${perTxt(x)}</span><div class="acts"><button data-act="aedit" data-id="${x.id}">✏️</button><button data-act="adel" data-id="${x.id}">🗑️</button></div></div>`).join(''):'<div class="empty">הרשימה ריקה</div>'}</div>`}
   if(adminTab==='surprises'){const F=Object.entries(S.fixedDraws||{}).sort(),dd=S.draw&&S.draw.day===dayKey();body=`<div class="list" style="padding:12px;margin-bottom:12px"><div class="note" style="margin-top:0">${dd?`✅ בן כבר הגריל היום: <b>${esc(S.draw.text)}</b>`:'⏳ בן עוד לא הגריל היום'}</div>
@@ -665,6 +712,13 @@ document.addEventListener('click',e=>{
   case'prview':promoPop(true);break;
   case'prgo':{document.querySelectorAll('.ov').forEach(o=>o.remove());if(b.dataset.k==='task'){go('tasks');taskPick()}else go('shop');break}
   case'schpaste':adminTab='sched';if(admin)go('admin');else pinGate();break;
+  case'invnew':invNew();break;
+  case'invcancel':{const x=S.invest.find(y=>y.id===id);if(!x||x.status!=='pending')break;ask(`לבטל את ההשקעה ב-${x.name}? ₪${fN(x.ils)} יחזרו ${x.src==='pts'?'כנקודות':'לקופה'}`,()=>{
+    if(x.src==='pts')addLedger('invest',`ביטול השקעה: ${x.name}`,x.ils,'↩️','',{inv:x.id});else S.money.push({id:uid(),ts:Date.now(),name:`ביטול השקעה: ${x.name}`,amt:x.ils,icon:'↩️',by:admin?'אבא':'בן',inv:x.id});x.status='cancel';save();render()},'כן, בטל');break}
+  case'invbuy':{const x=S.invest.find(y=>y.id===id);if(!x)break;form(`✅ קניתי: ${x.name}`,[{label:`מחיר קנייה למניה ($) – כמו באיטורו`,val:qp(x.sym)||'',num:true,req:true},{label:'סכום שהושקע ($)',val:x.usd,num:true,req:true}],v=>{x.buyPrice=v[0];x.usd=v[1];x.shares=v[1]/v[0];x.buyTs=Date.now();x.status='open';(S.inbox=S.inbox||[]).push(`📈 אבא קנה לך ${x.name} ב-${usd(x.usd)}!`)},'שמור');break}
+  case'invsell':{const x=S.invest.find(y=>y.id===id);if(x)ask(`לבקש מאבא למכור את ${x.name}? הכסף ייכנס לקופה בשקלים`,()=>{x.status='sellreq';save();render();alertBox('הבקשה נשלחה לאבא 📨','💸','סבבה')},'כן, למכור');break}
+  case'invsold':{const x=S.invest.find(y=>y.id===id);if(!x)break;const q=qp(x.sym)||x.buyPrice;form(`✅ מכרתי: ${x.name}`,[{label:'מחיר מכירה למניה ($)',val:q,num:true,req:true},{label:'שער דולר היום (₪ ל-$1)',val:MKT&&MKT.usdils?Math.round(MKT.usdils*1000)/1000:'',num:true,req:true}],v=>{
+    x.sellPrice=v[0];x.sellRate=v[1];x.sellUsd=Math.round(x.shares*v[0]*100)/100;x.sellIls=Math.round(x.sellUsd*v[1]*100)/100;x.sellTs=Date.now();x.status='sold';S.money.push({id:uid(),ts:Date.now(),name:`מכירת ${x.name} (${usd(x.sellUsd)})`,amt:x.sellIls,icon:'💸',by:'אבא',inv:x.id});(S.inbox=S.inbox||[]).push(`💸 אבא מכר את ${x.name}: ₪${fN(x.sellIls)} נכנסו לקופה`)},'שמור');break}
   case'schtab':schTab=b.dataset.k;schOff=0;render();break;
   case'schoff':schOff=Math.max(0,Math.min(52,schOff+num(b.dataset.k)));render();scrollTo(0,0);break;
   case'evadd':form('➕ פריט חדש בלו״ז',[{label:'מה?',val:'',req:true,ph:'למשל: יום הולדת לנועם'},{label:'תאריך',type:'date',val:dayKey(),req:true},{label:'משעה',type:'time',val:''},{label:'עד שעה (לא חובה)',type:'time',val:''},{label:'חוזר?',type:'select',val:'once',opts:[{v:'once',t:'פעם אחת – רק בתאריך הזה'},{v:'week',t:'כל שבוע – באותו יום'}]}],v=>{
