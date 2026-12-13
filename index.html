@@ -386,14 +386,14 @@ function lessonRender(){document.querySelectorAll('.ov.lesson').forEach(o=>o.rem
       box.querySelector('[data-ln="next"]').onclick=()=>{const all=LEARN.flatMap(c=>c.lessons),c=LEARN.find(c=>c.lessons.some(l=>l.id===L.lid)),nx=c&&c.lessons.find(l=>!S.learn.done[l.id])||all.find(l=>!S.learn.done[l.id]);ov.remove();lsess=null;if(nx)lessonStart(nx.id);else render()};return}
     let h=`<div class="note" style="margin-top:0">${esc(L.title)}${learnTest?' · 🧪 בדיקה':''}</div><div class="prog" style="height:8px;margin-bottom:14px"><i style="width:${pct}%"></i></div>`;
     if(s.t==='card'){h+=`<div class="lcard">${mt(s.text)}</div><button class="btn pri" data-ln="go">הבנתי, הלאה ←</button>`}
-    else{const opts=s.t==='tf'?['נכון','לא נכון']:s.o;h+=`<div class="lq">${mt(s.q)}</div><div class="lopts">${opts.map((o,k)=>`<button class="btn" data-ans="${k}">${mt(o)}</button>`).join('')}</div><div id="lfb"></div>`}
+    else{const opts=s.t==='tf'?['נכון','לא נכון']:s.o,perm=s._perm||opts.map((_,k)=>k);h+=`${s._rep?`<div class="badge b-wait" style="display:inline-block;margin-bottom:6px">🔁 שאלה חוזרת – ניסיון ${s._rep+1}</div>`:''}<div class="lq">${mt(s.q)}</div><div class="lopts">${perm.map(k=>`<button class="btn" data-ans="${k}">${mt(opts[k])}</button>`).join('')}</div><div id="lfb"></div>`}
     box.innerHTML=h;ov.scrollTop=0;
     if(s.t==='card')box.querySelector('[data-ln="go"]').onclick=()=>{L.i++;draw()};
     else box.querySelectorAll('[data-ans]').forEach(b=>b.onclick=()=>{if(L.answered)return;L.answered=true;const k=+b.dataset.ans,right=s.t==='tf'?(s.a?0:1):s.a,ok=k===right,first=!L.retry[s._id];
       box.querySelectorAll('[data-ans]').forEach(x=>{const kk=+x.dataset.ans;if(kk===right)x.classList.add('lok');else if(kk===k)x.classList.add('lbad');x.disabled=true});
       if(first){L.n++;if(ok)L.c++;const d=lday();d.n++;if(ok)d.c++;lsetDay(d);boxUpd(s._id,ok)}
-      if(!ok&&!L.retry[s._id]){L.retry[s._id]=1;L.q.push(s)}
-      box.querySelector('#lfb').innerHTML=`<div class="lfb ${ok?'ok':'bad'}"><b>${ok?['יפה! 💪','מעולה! ⚽','בול! 🎯','נכון! 🔥'][Math.random()*4|0]:'לא בדיוק 🙂'}</b><br>${mt(s.why||'')}${!ok?'<br><small>השאלה תחזור בסוף השיעור</small>':''}</div><button class="btn pri" data-ln="go2">הלאה ←</button>`;
+      if(!ok){const r=(L.retry[s._id]||0)+1;L.retry[s._id]=r;if(r<3){const n=(s.t==='tf'?2:s.o.length),perm=[...Array(n).keys()].sort(()=>Math.random()-.5);L.q.push(Object.assign({},s,{_rep:r,_perm:perm}))}}
+      box.querySelector('#lfb').innerHTML=`<div class="lfb ${ok?'ok':'bad'}"><b>${ok?['יפה! 💪','מעולה! ⚽','בול! 🎯','נכון! 🔥'][Math.random()*4|0]:'לא בדיוק 🙂'}</b><br>${mt(s.why||'')}${!ok&&(L.retry[s._id]||0)<3?'<br><small>🔁 השאלה תחזור בסוף השיעור</small>':''}</div><button class="btn pri" data-ln="go2">הלאה ←</button>`;
       box.querySelector('[data-ln="go2"]').onclick=()=>{L.answered=false;L.i++;draw()};if(!learnTest)save()})};
   draw()}
 // שעון למידה פעילה: רק כשחלון שיעור פתוח, המסך גלוי, והייתה פעילות ב-90 השניות האחרונות
