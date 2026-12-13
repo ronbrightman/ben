@@ -182,7 +182,7 @@ function migrate(s){s=s&&s.tasks?s:defaults();s.ratio=1;s.fixedDraws=s.fixedDraw
   ['ledger','money','requests','dreams','surprises','tasks','rewards','events','promos','invest','wallet'].forEach(k=>s[k]=s[k]||[]);
   s.dreams.filter(d=>d.ok!==false).forEach(d=>{if(!s.rewards.some(r=>r.id===d.id))s.rewards.push({id:d.id,icon:d.icon&&d.icon!=='🚀'?d.icon:'🎁',name:d.name,desc:d.notes||'',pts:num(d.target),unit:'',calc:d.calc})});
   s.dreams=s.dreams.filter(d=>d.ok===false);
-  s.learn=s.learn||{};s.learn.days=s.learn.days||{};s.learn.done=s.learn.done||{};s.learn.box=s.learn.box||{};if(!s.learn.goal)s.learn.goal=30;
+  s.learn=s.learn||{};s.learn.days=s.learn.days||{};s.learn.done=s.learn.done||{};s.learn.box=s.learn.box||{};if(!s.learn.goal)s.learn.goal=30;if(!s.learn.xpBase)s.learn.xpBase=60;if(s.learn.xpPct==null)s.learn.xpPct=10;if(!s.learn.xpCap)s.learn.xpCap=90;if(!s.learn.xpStart)s.learn.xpStart=dayKey();
   if(s.allowAmt==null)s.allowAmt=100;if(s.investMonthly==null)s.investMonthly=100;if(!s.investDone)s.investDone='2026-12';if(!s.allowDone)s.allowDone='2026-11';return s}
 const monKey=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
 // דמי כיס: בכל 1 לחודש נכנס סכום קבוע לקופה. מזהה קבוע לכל חודש כדי ששני מכשירים לא יכפילו
@@ -357,11 +357,17 @@ function promoPop(preview){if(admin&&!preview)return;const k=dayKey()+(new Date(
 // שיעורים סטטיים (learn.json): כרטיסי הסבר + שאלות (רובן אמריקאיות). נספר רק זמן פעיל בתוך שיעור. חזרה מרווחת על שאלות (1/2/4/7/14 ימים)
 let LEARN=null,LEARNERR=false,learnTest=false,lsess=null,lastAct=0;
 async function learnLoad(){try{LEARN=await (await fetch('learn.json',{cache:'no-cache'})).json()}catch(e){LEARNERR=true}if(route==='learn'&&!document.querySelector('.ov'))render()}
-const lday=k=>{k=k||dayKey();return S.learn.days[k]||{sec:0,n:0,c:0,les:[]}};
+let TESTDAY=null;const lday=k=>{if(learnTest)return TESTDAY||(TESTDAY={sec:0,n:0,c:0,les:[],xp:0});k=k||dayKey();return S.learn.days[k]||{sec:0,n:0,c:0,les:[],xp:0}};
+function xpAdd(v){if(!lsess)return;lsess.xp=(lsess.xp||0)+v;const k=dayKey(),d=lday(k),G=dayGoal(k,d),was=num(d.xp);d.xp=was+v;if(!d.goal)d.goal=G;lsetDay(d);
+  const el=document.querySelector('#lxp');if(el)el.textContent=`⭐ ${learnTest?lsess.xp:d.xp}/${G}`;
+  if(!learnTest&&was<G&&d.xp>=G){save();setTimeout(()=>{alertBox(`השלמת את משימת הלמידה של היום! 🎮 פלייסטיישן מאושר`,'🏆','יאללה');boom()},400)}}
 const lsetDay=d=>{if(!learnTest)S.learn.days[dayKey()]=d};
-function learnStreak(){const G=(num(S.learn.goal)||30)*60;let n=0;for(let i=0;i<400;i++){const d=new Date();d.setDate(d.getDate()-i);const x=S.learn.days[dayKey(d)];if(x&&x.sec>=G)n++;else if(i>0)break}return n}
-function learnBar(){const d=lday(),G=num(S.learn.goal)||30,m=Math.floor(d.sec/60),ok=d.sec>=G*60;
-  return `<button class="btn ${ok?'pri':''}" style="margin-bottom:10px;min-height:50px" data-go="learn">${ok?`✅ פלייסטיישן מאושר היום! (${m} דק' למידה)`:`🎮 חצי שעה ללמידה: <b dir="ltr" style="margin:0 4px">${m}/${G}</b> דק'`}</button>`}
+// יעד יומי בנקודות למידה: בסיס, ועלייה שבועית באחוזים עד תקרה. כרטיס הסבר = 1, נכון בניסיון ראשון = 3, נכון בשאלה חוזרת = 1
+function xpGoal(k){const L=S.learn,w=Math.max(0,Math.floor((new Date((k||dayKey())+'T12:00')-new Date(L.xpStart+'T12:00'))/864e5/7));return Math.min(num(L.xpCap)||90,Math.round(num(L.xpBase||60)*Math.pow(1+num(L.xpPct)/100,w)))}
+const dayGoal=(k,d)=>num(d&&d.goal)||xpGoal(k);
+function learnStreak(){let n=0;for(let i=0;i<400;i++){const d=new Date();d.setDate(d.getDate()-i);const k=dayKey(d),x=S.learn.days[k];if(x&&num(x.xp)>=dayGoal(k,x))n++;else if(i>0)break}return n}
+function learnBar(){const d=lday(),G=dayGoal(dayKey(),d),x=num(d.xp),ok=x>=G;
+  return `<button class="btn ${ok?'pri':''}" style="margin-bottom:10px;min-height:50px" data-go="learn">${ok?`✅ פלייסטיישן מאושר היום! (${x} ⭐)`:`🎮 משימת למידה: <b dir="ltr" style="margin:0 4px">${x}/${G}</b> ⭐`}</button>`}
 const qid=(l,i)=>l+':'+i,allQs=()=>{const o=[];(LEARN||[]).forEach(c=>c.lessons.forEach(l=>l.steps.forEach((s,i)=>{if(s.t!=='card')o.push({id:qid(l.id,i),s,les:l.id})})));return o};
 const dueQs=()=>allQs().filter(q=>{const b=S.learn.box[q.id];return b&&b.next<=dayKey()});
 // מתמטיקה משמאל לימין בתוך טקסט עברי; מקף אחרי אות עברית הוא מקף ולא מינוס
@@ -384,21 +390,23 @@ function lessonRender(){document.querySelectorAll('.ov.lesson').forEach(o=>o.rem
         <div class="row2" style="grid-auto-rows:auto"><button class="btn pri" style="min-height:0" data-ln="next">▶️ לשיעור הבא</button><button class="btn" style="min-height:0" data-ln="list">📚 לרשימה</button></div>`;boom();
       box.querySelector('[data-ln="list"]').onclick=()=>{lsess=null;ov.remove();render()};
       box.querySelector('[data-ln="next"]').onclick=()=>{const all=LEARN.flatMap(c=>c.lessons),c=LEARN.find(c=>c.lessons.some(l=>l.id===L.lid)),nx=c&&c.lessons.find(l=>!S.learn.done[l.id])||all.find(l=>!S.learn.done[l.id]);ov.remove();lsess=null;if(nx)lessonStart(nx.id);else render()};return}
-    let h=`<div class="note" style="margin-top:0">${esc(L.title)}${learnTest?' · 🧪 בדיקה':''}</div><div class="prog" style="height:8px;margin-bottom:14px"><i style="width:${pct}%"></i></div>`;
-    if(s.t==='card'){h+=`<div class="lcard">${mt(s.text)}</div><button class="btn pri" data-ln="go">הבנתי, הלאה ←</button>`}
+    let h=`<div class="note" style="margin-top:0;display:flex;justify-content:space-between;gap:8px"><span>${esc(L.title)}${learnTest?' · 🧪 בדיקה':''}</span><b id="lxp" dir="ltr" style="color:var(--orange)">⭐ ${learnTest?(L.xp||0):num(lday().xp)}/${dayGoal(dayKey(),lday())}</b></div><div class="prog" style="height:8px;margin-bottom:14px"><i style="width:${pct}%"></i></div>`;
+    if(s.t==='card'){h+=`<div class="lcard">${mt(s.text)}</div><button class="btn pri" data-ln="go" disabled style="opacity:.5">⏳ קורא...</button>`}
     else{const opts=s.t==='tf'?['נכון','לא נכון']:s.o,perm=s._perm||opts.map((_,k)=>k);h+=`${s._rep?`<div class="badge b-wait" style="display:inline-block;margin-bottom:6px">🔁 שאלה חוזרת – ניסיון ${s._rep+1}</div>`:''}<div class="lq">${mt(s.q)}</div><div class="lopts">${perm.map(k=>`<button class="btn" data-ans="${k}">${mt(opts[k])}</button>`).join('')}</div><div id="lfb"></div>`}
     box.innerHTML=h;ov.scrollTop=0;
-    if(s.t==='card')box.querySelector('[data-ln="go"]').onclick=()=>{L.i++;draw()};
+    if(s.t==='card'){const g=box.querySelector('[data-ln="go"]'),ms=Math.min(8000,Math.max(2500,String(s.text).length*45));setTimeout(()=>{if(!g.isConnected)return;g.disabled=false;g.style.opacity=1;g.textContent='הבנתי, הלאה ←'},ms);g.onclick=()=>{if(g.disabled)return;xpAdd(1);L.i++;draw()}}
     else box.querySelectorAll('[data-ans]').forEach(b=>b.onclick=()=>{if(L.answered)return;L.answered=true;const k=+b.dataset.ans,right=s.t==='tf'?(s.a?0:1):s.a,ok=k===right,first=!L.retry[s._id];
       box.querySelectorAll('[data-ans]').forEach(x=>{const kk=+x.dataset.ans;if(kk===right)x.classList.add('lok');else if(kk===k)x.classList.add('lbad');x.disabled=true});
       if(first){L.n++;if(ok)L.c++;const d=lday();d.n++;if(ok)d.c++;lsetDay(d);boxUpd(s._id,ok)}
+      if(ok)xpAdd(first?3:1);L.streakBad=ok?0:(L.streakBad||0)+1;
+      if(L.streakBad>=3){L.streakBad=0;const d=lday();d.rush=num(d.rush)+1;lsetDay(d);setTimeout(()=>alertBox('האט רגע 🙂 קרא את השאלה עד הסוף לפני שאתה עונה','🐢','בסדר'),300)}
       if(!ok){const r=(L.retry[s._id]||0)+1;L.retry[s._id]=r;if(r<3){const n=(s.t==='tf'?2:s.o.length),perm=[...Array(n).keys()].sort(()=>Math.random()-.5);L.q.push(Object.assign({},s,{_rep:r,_perm:perm}))}}
       box.querySelector('#lfb').innerHTML=`<div class="lfb ${ok?'ok':'bad'}"><b>${ok?['יפה! 💪','מעולה! ⚽','בול! 🎯','נכון! 🔥'][Math.random()*4|0]:'לא בדיוק 🙂'}</b><br>${mt(s.why||'')}${!ok&&(L.retry[s._id]||0)<3?'<br><small>🔁 השאלה תחזור בסוף השיעור</small>':''}</div><button class="btn pri" data-ln="go2">הלאה ←</button>`;
       box.querySelector('[data-ln="go2"]').onclick=()=>{L.answered=false;L.i++;draw()};if(!learnTest)save()})};
   draw()}
 // שעון למידה פעילה: רק כשחלון שיעור פתוח, המסך גלוי, והייתה פעילות ב-90 השניות האחרונות
-setInterval(()=>{if(!lsess||learnTest||document.hidden||!document.querySelector('.ov.lesson')||Date.now()-lastAct>90000)return;const G=(num(S.learn.goal)||30)*60,d=lday(),was=d.sec;d.sec=(d.sec||0)+1;lsetDay(d);
-  if(was<G&&d.sec>=G){save();setTimeout(()=>{alertBox(`השלמת ${G/60} דקות למידה היום! 🎮 פלייסטיישן מאושר`,'🏆','יאללה');boom()},300)}else if(d.sec%15===0)save()},1000);
+setInterval(()=>{if(!lsess||learnTest||document.hidden||!document.querySelector('.ov.lesson')||Date.now()-lastAct>90000)return;const d=lday();d.sec=(d.sec||0)+1;lsetDay(d);
+  if(d.sec%15===0)save()},1000);
 
 /* ============ investments ============ */
 // השקעה: {id, ts, sym, name, src:'pts'|'cash', ils, rate, usd, status:'pending'|'open'|'sellreq'|'sold'|'cancel', buyPrice, shares, buyTs, sellPrice, sellRate, sellUsd, sellIls, sellTs}
@@ -602,13 +610,13 @@ invest(){const syms=[...new Set(S.invest.filter(x=>x.status!=='cancel').map(x=>x
   ${sold.length?`<h2>✅ נמכרו</h2><div class="list">${sold.map(x=>{const gg=x.sellUsd-x.usd;return `<div class="li"><div class="ic">🏁</div><div class="t"><b style="white-space:normal">${esc(x.name)} <small dir="ltr" style="opacity:.7">${esc(x.sym)}</small></b><small>${fD(x.sellTs).split(' ·')[0]} · ${x.src==='wallet'?usd(x.sellUsd)+' חזרו לקופת ההשקעות':'נכנסו ₪'+fN(x.sellIls)+' לקופה'}</small></div><span class="v ${cls(gg)}" dir="ltr">${gg>=0?'+':'−'}${usd(Math.abs(gg))}</span></div>`}).join('')}</div>`:''}
   <div class="note" style="text-align:center;margin-top:10px">מחירים מעודכנים כל כמה דקות (מקור: Yahoo Finance). מניות עולות ויורדות – זה חלק מהמשחק 📉📈</div>`},
 learn(){if(!LEARN){learnLoad();return `<h1 class="page">חצי שעה ללמידה 🎮</h1><div class="list"><div class="empty">${LEARNERR?'לא הצלחתי לטעון את השיעורים 🙃':'טוען שיעורים...'}</div></div>`}
-  const d=lday(),min=Math.floor(d.sec/60),G=num(S.learn.goal)||30,ok=d.sec>=G*60,due=dueQs().length;
-  return `<h1 class="page">חצי שעה ללמידה 🎮</h1>${learnTest?'<div class="note" style="text-align:center;color:var(--orange)">🧪 מצב בדיקה של אבא – שום דבר לא נשמר ולא נספר</div>':''}
-  <div class="bal" style="margin-bottom:10px"><small>${ok?'🎮 פלייסטיישן מאושר היום!':'היום למדת'}</small><div class="big" style="font-size:40px" dir="ltr">${min}/${G}</div><small>דקות של למידה פעילה</small>
-   <div class="prog" style="height:10px;margin-top:8px"><i style="width:${Math.min(100,d.sec/(G*60)*100)}%"></i></div>
+  const d=lday(),min=Math.floor(d.sec/60),G=dayGoal(dayKey(),d),x=num(d.xp),ok=x>=G,due=dueQs().length;
+  return `<h1 class="page">משימת למידה יומית 🎮</h1>${learnTest?'<div class="note" style="text-align:center;color:var(--orange)">🧪 מצב בדיקה של אבא – שום דבר לא נשמר ולא נספר</div>':''}
+  <div class="bal" style="margin-bottom:10px"><small>${ok?'🎮 פלייסטיישן מאושר היום!':'נקודות למידה היום'}</small><div class="big" style="font-size:40px" dir="ltr">⭐ ${x}/${G}</div><small>${min} דקות למידה · כרטיס הסבר = 1 ⭐ · תשובה נכונה = 3 ⭐</small>
+   <div class="prog" style="height:10px;margin-top:8px"><i style="width:${Math.min(100,x/G*100)}%"></i></div>
    <div class="sub"><span class="pill">🔥 רצף: ${learnStreak()} ימים</span>${d.n?`<span class="pill">✅ ${d.c}/${d.n} נכונות היום</span>`:''}</div></div>
   ${due>=3?`<button class="btn cy" style="margin-bottom:10px" data-act="lreview">🔁 חזרה מהירה (${Math.min(due,10)} שאלות מימים קודמים)</button>`:''}
-  <div class="note">⏱️ נספר רק זמן שבו אתה באמצע שיעור ופעיל. אם אין פעילות דקה וחצי – השעון עוצר.</div>
+  <div class="note">🎯 מגיעים ליעד הנקודות – וסיימת להיום. מי שמבין מהר, מסיים מהר. ניחושים לא משתלמים: תשובה לא נכונה לא נותנת נקודות.</div>
   <h2>📚 הקורסים</h2><div class="list">${LEARN.map(c=>{const dn=c.lessons.filter(l=>S.learn.done[l.id]).length,nx=c.lessons.find(l=>!S.learn.done[l.id])||c.lessons[0];
     return `<div class="li" style="align-items:flex-start"><div class="ic">${c.icon}</div><div class="t"><b style="white-space:normal">${esc(c.title)}</b><small>${esc(c.desc)} · ${dn}/${c.lessons.length} שיעורים</small><div class="prog"><i style="width:${dn/c.lessons.length*100}%"></i></div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${c.lessons.map((l,i)=>`<button class="btn sm ${S.learn.done[l.id]?'':l===nx?'pri':''}" data-act="lopen" data-id="${l.id}">${S.learn.done[l.id]?'✅':l===nx?'▶️':''} ${i+1}. ${esc(l.title)}</button>`).join('')}</div></div></div>`}).join('')}</div>
@@ -647,11 +655,14 @@ admin(){const pend=S.requests.filter(x=>x.status==='pending').length;
     <button class="btn pri" data-act="schparse">🪄 סדר לי את זה</button><div id="schpv"></div>
     <h2>📅 מה כבר בלו״ז (${W} קבועים כל שבוע · ${O} חד-פעמיים)</h2>${evList(S.events.slice().sort(evSort),true)}
     ${S.events.length?`<button class="btn ghost" style="margin-top:10px;color:var(--red)" data-act="schclear">🗑️ מחק את כל הלו״ז</button>`:''}`}
-  if(adminTab==='learn'){const G=num(S.learn.goal)||30,days=[...Array(14)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-i);return dayKey(d)});
+  if(adminTab==='learn'){const LL=S.learn,days=[...Array(14)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-i);return dayKey(d)});
     body=`<button class="btn cy" style="margin-bottom:10px" data-act="ltest">🧪 נסה את הלמידה בעצמך (מצב בדיקה – לא נשמר)</button>
-    <div class="list" style="padding:12px;margin-bottom:10px"><div class="fld" style="margin:0"><label>⏱️ כמה דקות למידה ביום כדי לקבל אישור לפלייסטיישן</label><input id="lgoal" inputmode="numeric" value="${G}"></div><button class="btn sm pri" style="margin-top:8px" data-act="lgoalsave">שמור</button></div>
-    <h2>📅 יומן 14 ימים אחרונים</h2><div class="list">${days.map(k=>{const d=S.learn.days[k]||{sec:0,n:0,c:0,les:[]},m=Math.floor(d.sec/60),ok=d.sec>=G*60;
-      return `<div class="li"><div class="ic">${ok?'🎮':m?'⏳':'—'}</div><div class="t"><b>${fD(new Date(k+'T12:00').getTime()).split(' ·')[0]} · ${m} דק'</b><small>${(d.les||[]).length} שיעורים · ${d.n?Math.round(d.c/d.n*100)+'% נכונות ('+d.c+'/'+d.n+')':'לא ענה על שאלות'}</small></div><span class="badge ${ok?'b-ok':'b-wait'}">${ok?'מאושר':'לא הושלם'}</span></div>`}).join('')}</div>`}
+    <div class="list" style="padding:12px;margin-bottom:10px"><div class="note" style="margin-top:0">היעד היום: <b>⭐ ${xpGoal()}</b> נקודות (60 ≈ 20 דקות עבודה רגילה)</div>
+     <div class="fld"><label>⭐ יעד התחלתי (נקודות ביום)</label><input id="lxb" inputmode="numeric" value="${num(LL.xpBase)}"></div>
+     <div class="row2" style="grid-auto-rows:auto"><div class="fld"><label>📈 עלייה כל שבוע (%)</label><input id="lxpp" inputmode="numeric" value="${num(LL.xpPct)}"></div><div class="fld"><label>🔝 תקרה (נקודות)</label><input id="lxc" inputmode="numeric" value="${num(LL.xpCap)}"></div></div>
+     <button class="btn sm pri" data-act="lgoalsave">שמור</button></div>
+    <h2>📅 יומן 14 ימים אחרונים</h2><div class="list">${days.map(k=>{const d=S.learn.days[k]||{sec:0,n:0,c:0,les:[],xp:0},m=Math.floor(d.sec/60),G=dayGoal(k,d),ok=num(d.xp)>=G;
+      return `<div class="li"><div class="ic">${ok?'🎮':m?'⏳':'—'}</div><div class="t"><b>${fD(new Date(k+'T12:00').getTime()).split(' ·')[0]} · ⭐ ${num(d.xp)}/${G} · ${m} דק'</b><small>${(d.les||[]).length} שיעורים · ${d.n?Math.round(d.c/d.n*100)+'% נכונות ('+d.c+'/'+d.n+')':'לא ענה על שאלות'}${num(d.rush)?' · 🐢 '+d.rush+' פעמים מיהר':''}</small></div><span class="badge ${ok?'b-ok':'b-wait'}">${ok?'מאושר':'לא הושלם'}</span></div>`}).join('')}</div>`}
   if(adminTab==='promo'){const L=S.promos.slice().sort((a,b)=>b.created-a.created);
     body=`<div class="note">תאר את המבצע במילים שלך, ואני אהפוך אותו למבצע. דוגמאות:<br><span style="color:var(--cyan)">הוצאה של אולי שווה כפול עד יום שישי<br>30% הנחה על GTA 7 עד סוף השבוע<br>בונוס 5 נקודות על משחק שחמט רק היום<br>הסעה בשעה רגילה ב-5 נקודות עד 30/11</span></div>
     <div class="fld"><textarea id="prtx" rows="3" placeholder="מה המבצע?"></textarea></div><button class="btn pri" data-act="prparse">🪄 צור מבצע</button><div id="prpv"></div>
@@ -817,8 +828,8 @@ document.addEventListener('click',e=>{
   case'drawtest':kickGame(true);break;
   case'lopen':lessonStart(id);break;
   case'lreview':lessonStart(null,true);break;
-  case'ltest':learnTest=true;go('learn');break;
-  case'lgoalsave':{const g=Math.max(1,Math.floor(num($('#lgoal').value)));S.learn.goal=g;save();render();alertBox('נשמר ✔️','👍','סגור');break}
+  case'ltest':learnTest=true;TESTDAY=null;go('learn');break;
+  case'lgoalsave':{const L=S.learn,nb=Math.max(5,Math.floor(num($('#lxb').value))),np=Math.max(0,Math.floor(num($('#lxpp').value))),nc=Math.max(nb,Math.floor(num($('#lxc').value)));if(nb!==num(L.xpBase)||np!==num(L.xpPct))L.xpStart=dayKey();L.xpBase=nb;L.xpPct=np;L.xpCap=nc;save();render();alertBox('נשמר ✔️','👍','סגור');break}
   case'drawundo':{if(!(S.draw&&S.draw.day===dayKey()))break;const d=S.draw;ask(`לבטל את ההגרלה של היום (${d.text})? הנקודות יורדו ובן יוכל להגריל שוב`,()=>{
     const i=S.ledger.map((x,k)=>[x,k]).filter(([x])=>x.type==='surprise'&&dayKey(new Date(x.ts))===d.day).pop();if(i)S.ledger.splice(i[1],1);S.draw=null;save();render();alertBox('ההגרלה של היום בוטלה ✔️ אפשר להגריל שוב','↩️','סגור')},'כן, בטל');break}
   case'taskpick':taskPick();break;
