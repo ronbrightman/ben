@@ -357,8 +357,9 @@ function promoPop(preview){if(admin&&!preview)return;const k=dayKey()+(new Date(
 
 /* ============ learning: 30 minutes a day ============ */
 // שיעורים סטטיים (learn.json): כרטיסי הסבר + שאלות (רובן אמריקאיות). נספר רק זמן פעיל בתוך שיעור. חזרה מרווחת על שאלות (1/2/4/7/14 ימים)
-let LEARN=null,LEARNERR=false,learnTest=false,lsess=null,lastAct=0;
-async function learnLoad(){try{LEARN=await (await fetch('learn.json',{cache:'no-cache'})).json()}catch(e){LEARNERR=true}if(route==='learn'&&!document.querySelector('.ov'))render()}
+let LEARNFILE=null,LEARNERR=false,learnTest=false,lsess=null,lastAct=0;
+Object.defineProperty(window,'LEARN',{get(){if(!LEARNFILE)return null;const sc=(S&&Array.isArray(S.schoolCourses)?S.schoolCourses:[]).filter(c=>c&&Array.isArray(c.lessons)&&c.lessons.length);return [...sc,...LEARNFILE]}});
+async function learnLoad(){try{LEARNFILE=await (await fetch('learn.json',{cache:'no-cache'})).json()}catch(e){LEARNERR=true}if(route==='learn'&&!document.querySelector('.ov'))render()}
 let TESTDAY=null;const lday=k=>{if(learnTest)return TESTDAY||(TESTDAY={sec:0,n:0,c:0,les:[],xp:0});k=k||dayKey();return S.learn.days[k]||{sec:0,n:0,c:0,les:[],xp:0}};
 // נקודות לכספת על למידה: כל ptsRate ⭐ = נקודה אחת (ברירת מחדל 3 ⭐ = נקודה, כלומר כל תשובה נכונה בניסיון ראשון = נקודה), עד ptsCap ביום
 function learnCredit(title){if(learnTest)return 0;const L=S.learn,d=lday(),earned=Math.min(num(L.ptsCap)||40,Math.floor(num(d.xp)/(num(L.ptsRate)||3))),add=earned-num(d.paid);
@@ -664,8 +665,10 @@ admin(){const pend=S.requests.filter(x=>x.status==='pending').length;
     <h2>📅 מה כבר בלו״ז (${W} קבועים כל שבוע · ${O} חד-פעמיים)</h2>${evList(S.events.slice().sort(evSort),true)}
     ${S.events.length?`<button class="btn ghost" style="margin-top:10px;color:var(--red)" data-act="schclear">🗑️ מחק את כל הלו״ז</button>`:''}`}
   if(adminTab==='learn'){const LL=S.learn,days=[...Array(14)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-i);return dayKey(d)});
-    body=`<button class="btn cy" style="margin-bottom:10px" data-act="ltest">🧪 נסה את הלמידה בעצמך (מצב בדיקה – לא נשמר)</button>
-    <div class="list" style="padding:12px;margin-bottom:10px"><div class="note" style="margin-top:0">היעד היום: <b>⭐ ${xpGoal()}</b> נקודות (60 ≈ 20 דקות עבודה רגילה)</div>
+    const reps=(S.schoolReports||[]).slice(-7).reverse(),scs=(S.schoolCourses||[]);
+    body=`<div class="list" style="padding:12px;margin-bottom:10px"><b>🏫 דיווחים מוובטופ</b>${reps.length?reps.map(r=>`<div style="border-top:1px solid var(--card2);margin-top:8px;padding-top:8px"><b>${r.news?'🔔 ':''}${esc(r.date)}</b><div style="white-space:pre-wrap;font-size:14px;margin-top:4px">${esc(r.text)}</div></div>`).join(''):'<div class="note">עוד אין דיווחים. הבדיקה רצה מהסשן במחשב שלך כשהוא פתוח.</div>'}${scs.length?`<div class="note">שיעורים מבית הספר בכספת: ${scs.map(c=>esc(c.title)+' ('+c.lessons.length+')').join(' · ')}</div>`:''}</div>
+    <button class="btn cy" style="margin-bottom:10px" data-act="ltest">🧪 נסה את הלמידה בעצמך (מצב בדיקה – לא נשמר)</button>
+    <div class="list" style="padding:12px;margin-bottom:10px"><div class="note" style="margin-top:0">היעד היום: <b>⭐ ${xpGoal()}</b> נקודות</div>
      <div class="fld"><label>⭐ יעד התחלתי (נקודות ביום)</label><input id="lxb" inputmode="numeric" value="${num(LL.xpBase)}"></div>
      <div class="row2" style="grid-auto-rows:auto"><div class="fld"><label>📈 עלייה כל שבוע (%)</label><input id="lxpp" inputmode="numeric" value="${num(LL.xpPct)}"></div><div class="fld"><label>🔝 תקרה (נקודות)</label><input id="lxc" inputmode="numeric" value="${num(LL.xpCap)}"></div></div>
      <div class="row2" style="grid-auto-rows:auto"><div class="fld"><label>💰 כמה ⭐ = נקודה לכספת</label><input id="lpr" inputmode="numeric" value="${num(LL.ptsRate)||3}"></div><div class="fld"><label>💰 מקסימום נקודות ביום</label><input id="lpc" inputmode="numeric" value="${num(LL.ptsCap)}"></div></div>
