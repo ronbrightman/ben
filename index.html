@@ -615,7 +615,7 @@ invest(){const syms=[...new Set(S.invest.filter(x=>x.status!=='cancel').map(x=>x
 learn(){if(!LEARN){learnLoad();return `<h1 class="page">חצי שעה ללמידה 🎮</h1><div class="list"><div class="empty">${LEARNERR?'לא הצלחתי לטעון את השיעורים 🙃':'טוען שיעורים...'}</div></div>`}
   const d=lday(),min=Math.floor(d.sec/60),G=dayGoal(dayKey(),d),x=num(d.xp),ok=x>=G,due=dueQs().length;
   return `<h1 class="page">משימת למידה יומית 🎮</h1>${learnTest?'<div class="note" style="text-align:center;color:var(--orange)">🧪 מצב בדיקה של אבא – שום דבר לא נשמר ולא נספר</div>':''}
-  <div class="bal" style="margin-bottom:10px"><small>${ok?'🎮 פלייסטיישן מאושר היום!':'נקודות למידה היום'}</small><div class="big" style="font-size:40px" dir="ltr">⭐ ${x}/${G}</div><small>${min} דקות למידה · כרטיס הסבר = 1 ⭐ · תשובה נכונה = 3 ⭐ · כל 3 ⭐ = נקודה לכספת 💰</small>
+  <div class="bal" style="margin-bottom:10px"><small>${ok?'🎮 פלייסטיישן מאושר היום!':'נקודות למידה היום'}</small><div class="big" style="font-size:40px" dir="ltr">⭐ ${x}/${G}</div><small>${min} דקות למידה · כרטיס הסבר = 1 ⭐ · תשובה נכונה = 3 ⭐ · כל ${S.learn.ptsRate||3} ⭐ = נקודה לכספת 💰</small>
    <div class="prog" style="height:10px;margin-top:8px"><i style="width:${Math.min(100,x/G*100)}%"></i></div>
    <div class="sub"><span class="pill">🔥 רצף: ${learnStreak()} ימים</span>${d.n?`<span class="pill">✅ ${d.c}/${d.n} נכונות היום</span>`:''}<span class="pill">💰 +${num(d.paid)} נק' לכספת היום</span></div></div>
   ${due>=3?`<button class="btn cy" style="margin-bottom:10px" data-act="lreview">🔁 חזרה מהירה (${Math.min(due,10)} שאלות מימים קודמים)</button>`:''}
