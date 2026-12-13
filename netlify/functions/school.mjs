@@ -35,7 +35,7 @@ function cleanCourse(c) {
     return { id: id + "-" + (String(l.id || i).replace(/[^\w-]/g, "").slice(0, 20) || i), title: str(l.title, 80) || "שיעור", steps };
   }).filter((l) => l.steps.some((s) => s.t !== "card"));
   if (!lessons.length) return null;
-  return { id, icon: str(c.icon, 4) || "🏫", title: str(c.title, 60) || "מבית הספר", desc: str(c.desc, 160), lessons, added: new Date().toISOString() };
+  return { id, icon: str(c.icon, 4) || "🏫", title: str(c.title, 60) || "מבית הספר", desc: str(c.desc, 160), lessons, review: !!c.review, added: new Date().toISOString() };
 }
 
 export default async (req) => {
@@ -68,7 +68,9 @@ export default async (req) => {
     if (report) d.schoolReports = [...(d.schoolReports || []).filter((x) => x.id !== report.id), report].slice(-60);
     if (courses.length) {
       const ids = new Set(courses.map((c) => c.id));
-      d.schoolCourses = [...courses, ...(d.schoolCourses || []).filter((c) => !ids.has(c.id))].slice(0, 30);
+      const all = [...courses, ...(d.schoolCourses || []).filter((c) => !ids.has(c.id))];
+      // חומר עדכני ומבחנים קודם, חזרה על חומר ישן (review) אחריו
+      d.schoolCourses = [...all.filter((c) => !c.review), ...all.filter((c) => c.review)].slice(0, 40);
     }
     const { modified } = await store.setJSON("state", d, { onlyIfMatch: r.etag });
     if (modified) return json({ ok: true, report: report?.id || null, courses: courses.map((c) => ({ id: c.id, lessons: c.lessons.length })) });
