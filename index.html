@@ -364,14 +364,14 @@ function learnCredit(title){if(learnTest)return 0;const L=S.learn,d=lday(),earne
   if(add>0){addLedger('learn',`📚 למידה: ${title}`,add,'📚');d.paid=earned;lsetDay(d);save()}return add>0?add:0}
 function xpAdd(v){if(!lsess)return;lsess.xp=(lsess.xp||0)+v;const k=dayKey(),d=lday(k),G=dayGoal(k,d),was=num(d.xp);d.xp=was+v;if(!d.goal)d.goal=G;lsetDay(d);
   const el=document.querySelector('#lxp');if(el)el.textContent=`⭐ ${learnTest?lsess.xp:d.xp}/${G}`;
-  if(!learnTest&&was<G&&d.xp>=G){save();setTimeout(()=>{alertBox(`השלמת את משימת הלמידה של היום! 🎮 פלייסטיישן מאושר`,'🏆','יאללה');boom()},400)}}
+  if(!learnTest&&was<G&&d.xp>=G){save();setTimeout(()=>{alertBox(`השלמת את משימת הפלייסטיישן של היום! 🎮 פלייסטיישן מאושר`,'🏆','יאללה');boom()},400)}}
 const lsetDay=d=>{if(!learnTest)S.learn.days[dayKey()]=d};
 // יעד יומי בנקודות למידה: בסיס, ועלייה שבועית באחוזים עד תקרה. כרטיס הסבר = 1, נכון בניסיון ראשון = 3, נכון בשאלה חוזרת = 1
 function xpGoal(k){const L=S.learn,w=Math.max(0,Math.floor((new Date((k||dayKey())+'T12:00')-new Date(L.xpStart+'T12:00'))/864e5/7));return Math.min(num(L.xpCap)||90,Math.round(num(L.xpBase||60)*Math.pow(1+num(L.xpPct)/100,w)))}
 const dayGoal=(k,d)=>num(d&&d.goal)||xpGoal(k);
 function learnStreak(){let n=0;for(let i=0;i<400;i++){const d=new Date();d.setDate(d.getDate()-i);const k=dayKey(d),x=S.learn.days[k];if(x&&num(x.xp)>=dayGoal(k,x))n++;else if(i>0)break}return n}
 function learnBar(){const d=lday(),G=dayGoal(dayKey(),d),x=num(d.xp),ok=x>=G;
-  return `<button class="btn ${ok?'pri':''}" style="margin-bottom:10px;min-height:50px" data-go="learn">${ok?`✅ פלייסטיישן מאושר היום! (${x} ⭐)`:`🎮 משימת למידה: <b dir="ltr" style="margin:0 4px">${x}/${G}</b> ⭐`}</button>`}
+  return `<button class="btn ${ok?'pri':''}" style="margin-bottom:10px;min-height:50px" data-go="learn">${ok?`✅ פלייסטיישן מאושר היום! (${x} ⭐)`:`🎮 משימת פלייסטיישן: <b dir="ltr" style="margin:0 4px">${x}/${G}</b> ⭐`}</button>`}
 const qid=(l,i)=>l+':'+i,allQs=()=>{const o=[];(LEARN||[]).forEach(c=>c.lessons.forEach(l=>l.steps.forEach((s,i)=>{if(s.t!=='card')o.push({id:qid(l.id,i),s,les:l.id})})));return o};
 const dueQs=()=>allQs().filter(q=>{const b=S.learn.box[q.id];return b&&b.next<=dayKey()});
 // מתמטיקה משמאל לימין בתוך טקסט עברי; מקף אחרי אות עברית הוא מקף ולא מינוס
@@ -615,7 +615,7 @@ invest(){const syms=[...new Set(S.invest.filter(x=>x.status!=='cancel').map(x=>x
   <div class="note" style="text-align:center;margin-top:10px">מחירים מעודכנים כל כמה דקות (מקור: Yahoo Finance). מניות עולות ויורדות – זה חלק מהמשחק 📉📈</div>`},
 learn(){if(!LEARN){learnLoad();return `<h1 class="page">חצי שעה ללמידה 🎮</h1><div class="list"><div class="empty">${LEARNERR?'לא הצלחתי לטעון את השיעורים 🙃':'טוען שיעורים...'}</div></div>`}
   const d=lday(),min=Math.floor(d.sec/60),G=dayGoal(dayKey(),d),x=num(d.xp),ok=x>=G,due=dueQs().length;
-  return `<h1 class="page">משימת למידה יומית 🎮</h1>${learnTest?'<div class="note" style="text-align:center;color:var(--orange)">🧪 מצב בדיקה של אבא – שום דבר לא נשמר ולא נספר</div>':''}
+  return `<h1 class="page">משימת פלייסטיישן יומית 🎮</h1>${learnTest?'<div class="note" style="text-align:center;color:var(--orange)">🧪 מצב בדיקה של אבא – שום דבר לא נשמר ולא נספר</div>':''}
   <div class="bal" style="margin-bottom:10px"><small>${ok?'🎮 פלייסטיישן מאושר היום!':'נקודות למידה היום'}</small><div class="big" style="font-size:40px" dir="ltr">⭐ ${x}/${G}</div><small>${min} דקות למידה · כרטיס הסבר = 1 ⭐ · תשובה נכונה = 3 ⭐ · כל ${S.learn.ptsRate||3} ⭐ = נקודה לכספת 💰</small>
    <div class="prog" style="height:10px;margin-top:8px"><i style="width:${Math.min(100,x/G*100)}%"></i></div>
    <div class="sub"><span class="pill">🔥 רצף: ${learnStreak()} ימים</span>${d.n?`<span class="pill">✅ ${d.c}/${d.n} נכונות היום</span>`:''}<span class="pill">💰 +${num(d.paid)} נק' לכספת היום</span></div></div>
