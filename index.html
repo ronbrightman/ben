@@ -232,9 +232,9 @@ async function boot(){
   const h=location.hash.slice(1);if(h.startsWith('c=')){code=decodeURIComponent(h.slice(2));lsSet(CODEKEY,code);try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}else code=lsGet(CODEKEY)||null;
   let c=null;try{c=JSON.parse(lsGet(CACHE)||'null')}catch(e){}
   S=migrate(c&&c.S);ver=c&&c.ver||'';base=c&&c.base||null;dirty=!!(c&&c.dirty);
-  if(!cloud()){render();allowance();notices();promoPop();return}
+  if(!cloud()){render();allowance();notices();hwPop();promoPop();return}
   if(!code){askCode();return}
-  render();if(dirty)await push();else await pull(true);allowance();investMonthlyRun();notices();setTimeout(promoPop,document.querySelector('.ov')?1500:300);
+  render();if(dirty)await push();else await pull(true);allowance();investMonthlyRun();notices();hwPop();setTimeout(promoPop,document.querySelector('.ov')?1500:300);
   setInterval(()=>{if(!document.hidden)pull()},15000);
   // עדכון אוטומטי: אם עלתה גרסה חדשה של האתר בזמן שהאפליקציה פתוחה ברקע — טוענים אותה מחדש (רק כשאין חלון פתוח ואין שינוי שלא נשמר)
   const etag=async()=>{try{const r=await fetch(location.pathname,{method:'HEAD',cache:'no-store'});return r.headers.get('etag')}catch(e){return null}};
@@ -793,6 +793,19 @@ function decide(id,ok){const r=S.requests.find(x=>x.id===id);if(!r||r.status!=='
     if(r.kind==='reward')addLedger('reward',r.name,-r.pts,r.icon);
     if(r.kind==='convert'){addLedger('convert','המרה לכסף',-r.pts,'⚡');S.money.push({id:uid(),ts:Date.now(),name:r.name,amt:num(r.amt),icon:'⚡'})}}
   r.status=ok?'approved':'rejected';r.dts=Date.now();save();render()}
+// שיעורי בית מדיווחי וובטופ: פופאפ פעם אחת לכל מטלה (במכשיר הזה), עד תאריך ההגשה
+function hwItems(){const T=dayKey(),out=[];const ymd=(y,m,d)=>`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+  for(const r of (S.schoolReports||[]).slice(-7)){const ry=+String(r.date).slice(0,4),rm=+String(r.date).slice(5,7);
+    const L=Array.isArray(r.homework)&&r.homework.length?r.homework.map(h=>({subject:String(h.subject||''),text:String(h.text||''),due:String(h.due||'')})):
+      String(r.text||'').split('\n').filter(l=>l.includes('שיעורי בית')&&!/אין (שיעורי בית|מטלות)/.test(l)).map(l=>{const i=l.indexOf('שיעורי בית'),c=l.indexOf(':');
+        const subject=c>0&&c<i&&c<=25?l.slice(0,c).trim():'';let text=l.slice(i).replace(/^שיעורי בית\s*:?\s*/,'').split(/\.\s+(?=\D)/)[0].replace(/\.$/,'').trim();
+        const m=text.match(/(\d{1,2})\.(\d{1,2})(?:\.(\d{2,4}))?/);let due='';if(m){const mo=+m[2];let y=m[3]?(+m[3]<100?2000+ +m[3]:+m[3]):ry;if(!m[3]&&mo<rm-6)y++;due=ymd(y,mo,+m[1])}return {subject,text,due}});
+    for(const h of L){if(!h.text)continue;const keep=h.due?h.due>=T:r.date>=dayKey(new Date(Date.now()-864e5));if(keep)out.push(Object.assign({id:r.date+'|'+h.subject+'|'+h.text},h))}}
+  return out}
+function hwPop(){if(admin)return;let seen={};try{seen=JSON.parse(localStorage.getItem('ben-hw-seen')||'{}')}catch(e){}
+  const L=hwItems().filter(h=>!seen[h.id]);if(!L.length)return;L.forEach(h=>seen[h.id]=1);try{localStorage.setItem('ben-hw-seen',JSON.stringify(seen))}catch(e){}
+  const T=dayKey(),TM=dayKey(new Date(Date.now()+864e5)),dl=d=>!d?'':d===T?'להגשה היום!':d===TM?'להגשה מחר':'להגשה ב-'+Number(d.slice(8))+'.'+Number(d.slice(5,7));
+  modal(`<div class="alert"><div class="ae">📚</div><h3 style="margin:0 0 10px">שיעורי בית</h3><div class="list" style="margin-bottom:12px;text-align:right">${L.map(h=>`<div class="li"><div class="t"><b style="white-space:normal">${h.subject?esc(h.subject)+': ':''}${esc(h.text)}</b>${h.due?`<small>⏰ ${dl(h.due)}</small>`:''}</div></div>`).join('')}</div><button class="btn pri" data-act="close">הבנתי 👍</button></div>`,{cls:'small',center:true})}
 function notices(){if(admin)return;if(S.inbox&&S.inbox.length){const m=S.inbox.splice(0);save();modal(`<h3>עדכון מאבא 📬</h3><div class="list" style="margin-bottom:12px">${m.map(t=>`<div class="li"><div class="t"><b style="white-space:normal">${esc(t)}</b></div></div>`).join('')}</div><button class="btn pri" data-act="close">סבבה</button>`,{center:true});if(m.some(t=>t.startsWith('✅')))boom();return}const r=S.requests.filter(x=>x.status!=='pending'&&!x.seen);if(!r.length)return;r.forEach(x=>x.seen=true);save();
   modal(`<h3>עדכון מאבא 📬</h3><div class="list" style="margin-bottom:12px">${r.map(x=>`<div class="li"><div class="ic">${x.icon}</div><div class="t"><b>${esc(x.name)}</b><small>${x.status==='approved'?(x.pts?(x.kind==='reward'||x.kind==='convert'?'-':'+')+fN(x.pts)+' נק\'':''):'אולי בפעם הבאה'}</small></div><span class="badge ${x.status==='approved'?'b-ok':'b-no'}">${x.status==='approved'?'אושר ✅':'נדחה ❌'}</span></div>`).join('')}</div><button class="btn pri" data-act="close">סבבה</button>`,{center:true});
   if(r.some(x=>x.status==='approved'))boom()}
