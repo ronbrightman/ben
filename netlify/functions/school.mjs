@@ -65,7 +65,17 @@ export default async (req) => {
     const r = await store.getWithMetadata("state", { type: "json" });
     if (!r) return json({ error: "no_state" }, 409);
     const d = r.data;
-    if (report) d.schoolReports = [...(d.schoolReports || []).filter((x) => x.id !== report.id), report].slice(-60);
+    if (report) {
+      // אותו יום: לא מוחקים את מה שכבר דווח – מוסיפים רק שורות חדשות (ריצה שנייה באותו יום מדווחת רק "מה השתנה")
+      const old = (d.schoolReports || []).find((x) => x.id === report.id);
+      let rep = report;
+      if (old) {
+        const have = new Set(String(old.text).split("\n").map((s) => s.trim()));
+        const add = report.text.split("\n").map((s) => s.trim()).filter((s) => s && !have.has(s) && !/^אין |אין חדש|בדיקה חוזרת/.test(s));
+        rep = { ...report, text: (old.text + (add.length ? "\n" + add.join("\n") : "")).slice(0, 4000), news: !!(old.news || report.news) };
+      }
+      d.schoolReports = [...(d.schoolReports || []).filter((x) => x.id !== report.id), rep].slice(-60);
+    }
     if (courses.length) {
       const ids = new Set(courses.map((c) => c.id));
       const all = [...courses, ...(d.schoolCourses || []).filter((c) => !ids.has(c.id))];

@@ -801,7 +801,7 @@ function hwItems(){const T=dayKey(),out=[];const ymd=(y,m,d)=>`${y}-${String(m).
         const subject=c>0&&c<i&&c<=25?l.slice(0,c).trim():'';let text=l.slice(i).replace(/^שיעורי בית\s*:?\s*/,'').split(/\.\s+(?=\D)/)[0].replace(/\.$/,'').trim();
         const m=text.match(/(\d{1,2})\.(\d{1,2})(?:\.(\d{2,4}))?/);let due='';if(m){const mo=+m[2];let y=m[3]?(+m[3]<100?2000+ +m[3]:+m[3]):ry;if(!m[3]&&mo<rm-6)y++;due=ymd(y,mo,+m[1])}return {subject,text,due}});
     for(const h of L){if(!h.text)continue;const keep=h.due?h.due>=T:r.date>=dayKey(new Date(Date.now()-864e5));if(keep)out.push(Object.assign({id:r.date+'|'+h.subject+'|'+h.text},h))}}
-  return out}
+  const seen=new Set();return out.filter(h=>{const nums=(h.text.replace(/\d{1,2}\.\d{1,2}(\.\d+)?/g,'').match(/\d+/g)||[]).join(','),k=h.due+'|'+(nums||h.text);if(seen.has(k))return false;seen.add(k);return true})}
 function hwPop(){if(admin)return;let seen={};try{seen=JSON.parse(localStorage.getItem('ben-hw-seen')||'{}')}catch(e){}
   const L=hwItems().filter(h=>!seen[h.id]);if(!L.length)return;L.forEach(h=>seen[h.id]=1);try{localStorage.setItem('ben-hw-seen',JSON.stringify(seen))}catch(e){}
   const T=dayKey(),TM=dayKey(new Date(Date.now()+864e5)),dl=d=>!d?'':d===T?'להגשה היום!':d===TM?'להגשה מחר':'להגשה ב-'+Number(d.slice(8))+'.'+Number(d.slice(5,7));
