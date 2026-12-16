@@ -78,7 +78,16 @@ export default async (req) => {
     }
     if (courses.length) {
       const ids = new Set(courses.map((c) => c.id));
-      const all = [...courses, ...(d.schoolCourses || []).filter((c) => !ids.has(c.id))];
+      // קורס קיים: לא מוחקים שיעורים שכבר יש בו – שיעור עם אותו id מתעדכן, שיעור חדש נוסף בסוף
+      const prev = new Map((d.schoolCourses || []).map((c) => [c.id, c]));
+      const merged = courses.map((c) => {
+        const o = prev.get(c.id);
+        if (!o) return c;
+        const nl = new Map(c.lessons.map((l) => [l.id, l]));
+        const lessons = [...o.lessons.map((l) => nl.get(l.id) || l), ...c.lessons.filter((l) => !o.lessons.some((x) => x.id === l.id))].slice(0, 12);
+        return { ...o, ...c, lessons };
+      });
+      const all = [...merged, ...(d.schoolCourses || []).filter((c) => !ids.has(c.id))];
       // חומר עדכני ומבחנים קודם, חזרה על חומר ישן (review) אחריו
       d.schoolCourses = [...all.filter((c) => !c.review), ...all.filter((c) => c.review)].slice(0, 40);
     }
