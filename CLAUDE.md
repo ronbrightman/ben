@@ -22,3 +22,6 @@ Do not refactor the source files without Ron asking.
   after deploy, prove it with a real check.
 - When you find a bug, fix it; still ask before money/irreversible actions.
 - "Always" from Ron = standing rule; record it here.
+- Standing rule (Ron, "תמיד"): anything time-relevant for Ben from the Webtop reports
+  (homework, upcoming tests with a date) pops up to Ben when he enters the vault,
+  once per item, and also when a new report arrives while the app is open.
