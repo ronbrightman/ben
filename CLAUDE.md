@@ -30,3 +30,4 @@ Do not refactor the source files without Ron asking.
 - Every push to `main` is a deploy. Batch all changes of a work round into ONE push; never push fix-by-fix.
 - Content (lessons, reports, readings additions) goes through `/api/school` / the vault API (Blobs) — no deploy. Do not add content by editing `learn.json`/`readings.json` unless code must change anyway.
 - `netlify.toml` `ignore` skips deploys when only `*.md` files changed.
+- Small, non-urgent tweaks (Ron, 2026-12-16): commit locally and HOLD the push until the next change Ron asks for; ship them together. Push right away only for real bugs/breakage or things Ron needs now. Tell Ron what is waiting.

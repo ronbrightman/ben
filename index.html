@@ -365,7 +365,7 @@ let TESTDAY=null;const lday=k=>{if(learnTest)return TESTDAY||(TESTDAY={sec:0,n:0
 function learnCredit(title){if(learnTest)return 0;const L=S.learn,d=lday(),earned=Math.min(num(L.ptsCap)||40,Math.floor(num(d.xp)/(num(L.ptsRate)||3))),add=earned-num(d.paid);
   if(add>0){addLedger('learn',`📚 למידה: ${title}`,add,'📚');d.paid=earned;lsetDay(d);save()}return add>0?add:0}
 const testDone={};
-function xpAdd(v){if(!lsess||lsess.redo)return;lsess.xp=(lsess.xp||0)+v;const k=dayKey(),d=lday(k),G=dayGoal(k,d),was=num(d.xp);if(v<0&&(d.met||learnTest))return;d.xp=Math.max(0,was+v);lsess.xp=Math.max(0,lsess.xp);if(!d.goal)d.goal=G;if(!learnTest&&!d.met&&d.xp>=G)d.met=1;lsetDay(d);
+function xpAdd(v){if(!lsess||lsess.redo)return;lsess.xp=(lsess.xp||0)+v;const k=dayKey(),d=lday(k),G=dayGoal(k,d),was=num(d.xp);if(v<0&&(d.met||learnTest))return;d.xp=Math.max(0,was+v);if(!learnTest&&!lsess.mix)S.learn.mixXp=Math.max(0,num(S.learn.mixXp)+d.xp-was);lsess.xp=Math.max(0,lsess.xp);if(!d.goal)d.goal=G;if(!learnTest&&!d.met&&d.xp>=G)d.met=1;lsetDay(d);
   const el=document.querySelector('#lxp');if(el)el.textContent=`⭐ ${learnTest?lsess.xp:d.xp}/${G}`;
   if(!learnTest&&was<G&&d.xp>=G&&!d.alerted){d.alerted=1;lsetDay(d);save();setTimeout(()=>{alertBox(`השלמת את משימת הפלייסטיישן של היום! 🎮 פלייסטיישן מאושר`,'🏆','יאללה');boom()},400)}}
 const lsetDay=d=>{if(!learnTest)S.learn.days[dayKey()]=d};
@@ -376,8 +376,8 @@ function learnStreak(){let n=0;for(let i=0;i<400;i++){const d=new Date();d.setDa
 function learnBar(){const d=lday(),G=dayGoal(dayKey(),d),x=num(d.xp),ok=!!d.met||x>=G;
   return `<button class="btn ${ok?'pri':''}" style="margin-bottom:10px;min-height:50px" data-go="learn">${ok?`✅ פלייסטיישן מאושר היום! (${x} ⭐)`:`🎮 משימת פלייסטיישן: <b dir="ltr" style="margin:0 4px">${x}/${G}</b> ⭐`}</button>`}
 const qid=(l,i)=>l+':'+i,allQs=()=>{const o=[];(LEARN||[]).forEach(c=>c.lessons.forEach(l=>l.steps.forEach((s,i)=>{if(s.t!=='card')o.push({id:qid(l.id,i),s,les:l.id})})));return o};
-const mixInfo=()=>{const since=S.learn.mixTs||0,done=Object.entries(S.learn.done||{}),n=done.filter(([,v])=>(v.ts||0)>since).length;
-  const ids=new Set(done.map(([k])=>k)),pool=allQs().filter(q=>ids.has(q.id.split(':')[0])&&q.s.t!=='card');return{n,pool,ready:pool.length>=8&&(n>=4||learnTest)}};
+const mixInfo=()=>{const done=Object.entries(S.learn.done||{}),n=num(S.learn.mixXp);
+  const ids=new Set(done.map(([k])=>k)),pool=allQs().filter(q=>ids.has(q.id.split(':')[0])&&q.s.t!=='card');return{n,pool,ready:pool.length>=8&&(n>=80||learnTest)}};
 function mixQs(){const {pool}=mixInfo(),by={};pool.forEach(q=>{const c=(LEARN.find(c=>c.lessons.some(l=>q.id.startsWith(l.id+':')))||{}).id||'x';(by[c]=by[c]||[]).push(q)});
   const w=q=>{const b=S.learn.box[q.id];return (b?4-b.b:2)+Math.random()*3};Object.values(by).forEach(a=>a.sort((x,y)=>w(y)-w(x)));
   const out=[],keys=Object.keys(by).sort(()=>Math.random()-.5);for(let r=0;out.length<12&&r<12;r++)keys.forEach(k=>{if(out.length<12&&by[k][r])out.push(by[k][r])});return out.sort(()=>Math.random()-.5)}
@@ -398,7 +398,7 @@ function lessonRender(){document.querySelectorAll('.ov.lesson').forEach(o=>o.rem
   ov.addEventListener('pointerdown',()=>lastAct=Date.now(),true);ov.addEventListener('keydown',()=>lastAct=Date.now(),true);ov.addEventListener('scroll',()=>lastAct=Date.now(),{passive:true});
   const x=ov.querySelector('.x');if(x)x.onclick=()=>{const add=learnCredit(L.title);lsess=null;ov.remove();render();if(add)alertBox(`+${add} נקודות על הלמידה נכנסו לכספת 💰`,'📚','סבבה')};
   const draw=()=>{const s=L.q[L.i],pct=Math.round(L.i/L.q.length*100);
-    if(!s){const first=L.lid&&!S.learn.done[L.lid];if(L.lid&&learnTest)testDone[L.lid]=1;if(L.mix&&!learnTest){S.learn.mixTs=Date.now();save()}if(L.lid&&!learnTest&&!L.redo){S.learn.done[L.lid]={ts:Date.now(),c:L.c,n:L.n};const d=lday();d.les=(d.les||[]).concat(L.lid);lsetDay(d);save()}const paid=learnCredit(L.title);
+    if(!s){const first=L.lid&&!S.learn.done[L.lid];if(L.lid&&learnTest)testDone[L.lid]=1;if(L.mix&&!learnTest){S.learn.mixTs=Date.now();S.learn.mixXp=0;save()}if(L.lid&&!learnTest&&!L.redo){S.learn.done[L.lid]={ts:Date.now(),c:L.c,n:L.n};const d=lday();d.les=(d.les||[]).concat(L.lid);lsetDay(d);save()}const paid=learnCredit(L.title);
       box.innerHTML=`<div class="prize"><div class="pe">🎉</div><div class="pt">סיימת: ${esc(L.title)}</div><div class="pp">${L.c} מתוך ${L.n} תשובות נכונות בפעם הראשונה</div>${paid?`<div class="pp" style="color:var(--lime)">+${paid} נקודות נכנסו לכספת 💰</div>`:''}</div>
         <div class="row2" style="grid-auto-rows:auto"><button class="btn pri" style="min-height:0" data-ln="next">▶️ לשיעור הבא</button><button class="btn" style="min-height:0" data-ln="list">📚 לרשימה</button></div>`;boom();
       box.querySelector('[data-ln="list"]').onclick=()=>{lsess=null;ov.remove();render()};
