@@ -25,3 +25,8 @@ Do not refactor the source files without Ron asking.
 - Standing rule (Ron, "תמיד"): anything time-relevant for Ben from the Webtop reports
   (homework, upcoming tests with a date) pops up to Ben when he enters the vault,
   once per item, and also when a new report arrives while the app is open.
+
+## Netlify credits (team Brightman: 300 credits/month, each production deploy = 15 = ~20 deploys/month)
+- Every push to `main` is a deploy. Batch all changes of a work round into ONE push; never push fix-by-fix.
+- Content (lessons, reports, readings additions) goes through `/api/school` / the vault API (Blobs) — no deploy. Do not add content by editing `learn.json`/`readings.json` unless code must change anyway.
+- `netlify.toml` `ignore` skips deploys when only `*.md` files changed.
