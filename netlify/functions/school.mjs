@@ -43,6 +43,13 @@ export default async (req) => {
   if (req.method === "GET") {
     const code = new URL(req.url).searchParams.get("code") || "";
     if ((await sha256(code)) !== CODE_HASH) return json({ error: "bad_code" }, 403);
+    if (new URL(req.url).searchParams.get("raw")) {
+      // נתונים גולמיים מוובטופ, שהסקריפט במחשב של רון שולח (נשמר בנפרד מה-state של האפליקציה)
+      const idx = (await store.get("webtop-raw-index", { type: "json" })) || [];
+      const want = new URL(req.url).searchParams.get("raw");
+      const key = idx.includes("webtop-raw-" + want) ? "webtop-raw-" + want : idx[idx.length - 1];
+      return json({ index: idx, latest: key ? await store.get(key, { type: "json" }) : null });
+    }
     const r = await store.get("state", { type: "json" });
     return json({
       courses: (r?.schoolCourses || []).map((c) => ({ id: c.id, title: c.title, lessons: c.lessons.map((l) => l.title), added: c.added })),
@@ -54,6 +61,17 @@ export default async (req) => {
   try { body = await req.json(); } catch { return json({ error: "bad_json" }, 400); }
   if ((await sha256(body.code || "")) !== CODE_HASH) return json({ error: "bad_code" }, 403);
 
+  if (body.raw && typeof body.raw === "object") {
+    const s = JSON.stringify(body.raw);
+    if (s.length > 2_000_000) return json({ error: "too_big" }, 413);
+    const date = str(body.raw.date || new Date().toISOString().slice(0, 10), 10).replace(/[^\d-]/g, "");
+    const key = "webtop-raw-" + date;
+    await store.setJSON(key, { ...body.raw, receivedAt: new Date().toISOString() });
+    const all = ((await store.get("webtop-raw-index", { type: "json" })) || []).filter((k) => k !== key).concat(key);
+    await store.setJSON("webtop-raw-index", all.slice(-30));
+    for (const old of all.slice(0, -30)) await store.delete(old);
+    return json({ ok: true, raw: key });
+  }
   const report = body.report && body.report.text
     ? { id: "rep-" + str(body.report.date || new Date().toISOString().slice(0, 10), 10), date: str(body.report.date || new Date().toISOString().slice(0, 10), 10),
         text: str(body.report.text, 4000), news: !!body.report.news, ts: Date.now() }
