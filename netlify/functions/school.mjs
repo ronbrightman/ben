@@ -11,7 +11,25 @@ const json = (obj, status = 200) =>
   new Response(JSON.stringify(obj), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 
 const str = (x, n) => (typeof x === "string" ? x.slice(0, n) : "");
+// ציור (מערכת צירים / צורה) – רק מספרים ותוויות קצרות
+function cleanFig(f) {
+  if (!f || typeof f !== "object") return undefined;
+  const n = (v) => Math.max(-50, Math.min(50, Number(v)));
+  const pt = (p) => (Array.isArray(p) && Number.isFinite(Number(p[0])) && Number.isFinite(Number(p[1])) ? [n(p[0]), n(p[1]), ...(p[2] != null ? [str(String(p[2]), 14)] : [])] : null);
+  const arr = (a, k) => (Array.isArray(a) ? a.slice(0, k) : []);
+  const fig = { axes: f.axes !== false,
+    pts: arr(f.pts, 12).map(pt).filter(Boolean),
+    polys: arr(f.polys, 4).map((a) => arr(a, 12).map(pt).filter(Boolean).map((p) => p.slice(0, 2))).filter((a) => a.length > 1),
+    segs: arr(f.segs, 8).map((a) => arr(a, 2).map(pt).filter(Boolean).map((p) => p.slice(0, 2))).filter((a) => a.length === 2),
+    texts: arr(f.texts, 12).map(pt).filter((p) => p && p.length === 3) };
+  return fig.pts.length || fig.polys.length || fig.segs.length || fig.texts.length ? fig : undefined;
+}
 function cleanStep(s) {
+  const r = cleanStep0(s);
+  if (r && s.fig) { const f = cleanFig(s.fig); if (f) r.fig = f; }
+  return r;
+}
+function cleanStep0(s) {
   if (!s || typeof s !== "object") return null;
   if (s.t === "card") return s.text ? { t: "card", text: str(s.text, 1200) } : null;
   if (s.t === "mc") {
