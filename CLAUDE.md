@@ -31,3 +31,4 @@ Do not refactor the source files without Ron asking.
 - Content (lessons, reports, readings additions) goes through `/api/school` / the vault API (Blobs) — no deploy. Do not add content by editing `learn.json`/`readings.json` unless code must change anyway.
 - `netlify.toml` `ignore` skips deploys when only `*.md` files changed.
 - Small, non-urgent tweaks (Ron, 2026-12-16): commit locally and HOLD the push until the next change Ron asks for; ship them together. Push right away only for real bugs/breakage or things Ron needs now. Tell Ron what is waiting.
+- Standing rule (Ron, 2026-12-18): lesson cards/questions about shapes, coordinates, lengths, area/perimeter or angles carry a `fig` so the app draws them (`figSvg` in index.html; spec: axes, pts, polys, segs, texts). Never draw something that gives the answer away.
