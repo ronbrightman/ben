@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>חזרה למבחן בספרות</title>
+<meta name="theme-color" content="#08142e">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;900&family=Secular+One&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#08142e;--card:#0f2149;--card2:#152c5e;--line:#22427e;--lime:#6cabdd;--cyan:#bfe2ff;--orange:#ffc845;--red:#ff5a6e;--green:#2fbf6b;--txt:#f4f8ff;--mut:#93a9d6}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--bg);color:var(--txt);font-family:Rubik,system-ui,sans-serif}
+body{min-height:100dvh;padding:16px 16px 60px;max-width:680px;margin:0 auto;line-height:1.6}
+h1{font-family:'Secular One',Rubik;font-size:28px;margin:6px 0 2px}
+.sub{color:var(--mut);font-size:15px;margin-bottom:14px}
+.nav{display:flex;gap:8px;overflow-x:auto;padding:4px 0 12px;position:sticky;top:0;background:var(--bg);z-index:5}
+.nav a{flex:0 0 auto;padding:8px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--cyan);text-decoration:none;font-size:14px;font-weight:500}
+section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:0 0 16px;scroll-margin-top:60px}
+h2{font-family:'Secular One',Rubik;font-size:22px;margin-bottom:10px;color:var(--orange)}
+h3{font-size:17px;margin:14px 0 6px;color:var(--cyan)}
+p,li{font-size:17px}
+ul{padding-right:20px}
+.card{background:var(--card2);border-radius:12px;padding:12px 14px;margin:8px 0}
+.card b{color:var(--orange)}
+.ex{color:var(--mut);font-size:15px;margin-top:4px}
+.tip{border-right:4px solid var(--orange);background:#ffc84514;padding:10px 12px;border-radius:8px;margin:10px 0;font-size:16px}
+.flip{cursor:pointer;user-select:none;text-align:center;min-height:70px;display:flex;flex-direction:column;justify-content:center}
+.flip .b{display:none;color:var(--cyan);margin-top:6px;font-size:16px}
+.flip.on .b{display:block}
+.flip .h{color:var(--mut);font-size:13px}
+.q{background:var(--card2);border-radius:12px;padding:12px;margin:10px 0}
+.q .t{font-weight:700;font-size:17px;margin-bottom:8px}
+.q .n{color:var(--mut);font-size:13px;font-weight:500}
+.opts{display:grid;gap:8px}
+button{font:inherit;color:inherit}
+.opt{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;text-align:right;font-size:16px;cursor:pointer;min-height:46px}
+.opt.ok{background:#1f8a4c;border-color:var(--green);color:#fff}
+.opt.bad{background:#7a2233;border-color:var(--red);color:#fff}
+.fb{margin-top:8px;font-size:15px;color:var(--cyan);display:none}
+.fb.on{display:block}
+.btn{background:var(--lime);color:#08142e;border:0;border-radius:10px;padding:10px 14px;font-weight:700;cursor:pointer;font-size:15px}
+.btn.ghost{background:transparent;color:var(--cyan);border:1px solid var(--line)}
+.ans{display:none;background:#0b1a3a;border:1px dashed var(--line);border-radius:10px;padding:10px 12px;margin-top:8px;font-size:16px}
+.ans.on{display:block}
+textarea{width:100%;min-height:200px;background:#0b1a3a;color:var(--txt);border:1px solid var(--line);border-radius:12px;padding:12px;font:inherit;font-size:16px;line-height:1.7}
+.chk label{display:flex;gap:10px;align-items:flex-start;font-size:16px;margin:6px 0}
+.chk input{width:20px;height:20px;margin-top:3px;accent-color:var(--lime)}
+.score{font-size:18px;font-weight:700;color:var(--orange);margin-top:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.small{font-size:13px;color:var(--mut)}
+</style>
+</head>
+<body>
+<h1>📚 חזרה למבחן בספרות</h1>
+<div class="sub">מבחן קטן – יום א' 20.12 · "עזים נודדות" (אתגר קרת) וביטויים עם המילה "עין" · בלי נקודות ובלי כוכבים, רק לתרגל</div>
+<nav class="nav">
+<a href="#what">מה במבחן</a><a href="#ein">הביטויים</a><a href="#flash">כרטיסיות</a><a href="#story">סיפור המעשה</a><a href="#drill">תרגול</a><a href="#open">שאלות פתוחות</a><a href="#write">כתיבה</a><a href="#test">מבחן לדוגמה</a>
+</nav>
+
+<section id="what">
+<h2>🎯 מה יהיה במבחן</h2>
+<ul>
+<li><b>פירוש ביטויים</b> – חמישה ביטויים עם המילה "עין". להסביר במילים שלך, ואולי לכתוב משפט עם הביטוי.</li>
+<li><b>סיפור המעשה</b> של "עזים נודדות" מאת אתגר קרת – לכתוב בקצרה ולפי הסדר מה קרה בסיפור.</li>
+</ul>
+<div class="tip">💡 תוכנית חזרה של 30 דקות: 10 דקות על הביטויים והכרטיסיות, 5 דקות תרגול, 10 דקות לקרוא שוב את הסיפור מהדפים מהכיתה ולכתוב את סיפור המעשה, ו-5 דקות מבחן לדוגמה.</div>
+</section>
+
+<section id="ein">
+<h2>👁️ שיעור 1: חמשת הביטויים</h2>
+<p>ביטוי כזה נקרא <b>ביטוי מושאל</b>: המילים מדברות על עין, אבל המשמעות היא בכלל לא על עין אמיתית. אלה ההגדרות מהמחברת – כדאי לזכור אותן כמעט מילה במילה.</p>
+<div id="einCards"></div>
+<div class="tip">💡 טריק לזכירה: תמצא את המילה המרכזית. <b>טובה</b> → חיובי. <b>מראית</b> → מה שנראה מבחוץ. <b>מאור</b> → אור ושמחה. <b>גבה</b> → גבוה, מתנשא. <b>חול</b> → מסתיר את האמת.</div>
+<h3>חיובי או שלילי?</h3>
+<p><b>חיוביים:</b> עין טובה, מאור עיניים. <b>שליליים:</b> גבה עיניים, זרק חול בעיני הבריות. <b>ניטרלי:</b> למראית עין (מתאר פער בין מה שנראה לבין המציאות).</p>
+</section>
+
+<section id="flash">
+<h2>🃏 כרטיסיות</h2>
+<p class="small">לחץ על כרטיס כדי לראות את הפירוש. נסה להגיד את התשובה בקול לפני שאתה לוחץ.</p>
+<div id="flashCards"></div>
+<div class="row"><button class="btn ghost" id="shuffle">🔀 ערבב</button><button class="btn ghost" id="hideAll">הסתר הכל</button></div>
+</section>
+
+<section id="story">
+<h2>📖 שיעור 2: איך כותבים סיפור המעשה</h2>
+<div class="card"><b>סיפור המעשה</b> = תקציר העלילה: מה קרה בסיפור, לפי הסדר, במילים שלך.</div>
+<h3>מבנה של עלילה</h3>
+<div class="card"><b>1. פתיחה (אקספוזיציה):</b> מי הדמויות, איפה ומתי זה קורה.</div>
+<div class="card"><b>2. סיבוך:</b> הבעיה או האירוע שמתחיל את העניינים.</div>
+<div class="card"><b>3. שיא:</b> הרגע הכי מותח או החשוב בסיפור.</div>
+<div class="card"><b>4. סיום (התרה):</b> איך הסיפור נגמר ומה השתנה.</div>
+<h3>הכללים</h3>
+<ul>
+<li>לפי <b>סדר האירועים</b>.</li>
+<li>ב<b>גוף שלישי</b> ("הוא הלך", לא "אני הלכתי").</li>
+<li>רק <b>העיקר</b> – בלי כל פרט קטן.</li>
+<li><b>בלי דעה אישית</b> בתוך התקציר ("לדעתי...").</li>
+<li>במילים <b>שלך</b>, לא להעתיק משפטים מהסיפור.</li>
+</ul>
+<div class="tip">💡 מילות קישור שעוזרות לכתוב לפי הסדר: בתחילת הסיפור · לאחר מכן · בעקבות זאת · פתאום · בסופו של דבר · בסוף הסיפור.</div>
+<div class="tip">⚠️ את העלילה עצמה של "עזים נודדות" חשוב לקרוא שוב מהדפים שקיבלת בכיתה. כאן תרגול על <b>איך</b> כותבים – את <b>מה</b> כותבים לוקחים מהסיפור.</div>
+</section>
+
+<section id="drill">
+<h2>✏️ תרגול – שאלות בסגנון מבחן</h2>
+<div id="drillQ"></div>
+<div class="score" id="drillScore"></div>
+</section>
+
+<section id="open">
+<h2>📝 שאלות פתוחות – כמו במבחן</h2>
+<p class="small">ענה בראש (או על דף), ואז לחץ "תשובה לדוגמה" ובדוק את עצמך.</p>
+<div id="openQ"></div>
+</section>
+
+<section id="write">
+<h2>🖊️ כתוב בעצמך: סיפור המעשה של "עזים נודדות"</h2>
+<p>אחרי שקראת שוב את הסיפור, כתוב כאן 5–7 משפטים. מה שתכתוב נשמר רק בטלפון הזה.</p>
+<textarea id="summary" placeholder="בתחילת הסיפור..."></textarea>
+<h3>בדיקה עצמית</h3>
+<div class="chk" id="chk"></div>
+</section>
+
+<section id="test">
+<h2>🏁 מבחן לדוגמה</h2>
+<p class="small">10 שאלות. בלי נקודות – רק לראות כמה אתה מוכן.</p>
+<div id="testQ"></div>
+<div class="score" id="testScore"></div>
+<div class="row"><button class="btn" id="retest">🔁 עוד פעם</button></div>
+</section>
+
+<script>
+const E=[
+ {k:"עין טובה",d:"לראות את הדברים בצורה חיובית ולפרש אותם לטובה.",lit:"עין שהיא \"טובה\" – אבל אין עין טובה או רעה באמת.",ex:"השחקן הסתכל ב<b>עין טובה</b> על הטעות של חברו, ואמר שזה יכול לקרות לכל אחד."},
+ {k:"למראית עין",d:"כלפי חוץ; מה שנראה מבחוץ, גם אם המציאות שונה.",lit:"מה שהעין רואה.",ex:"<b>למראית עין</b> הוא חייך, אבל בפנים היה מאוכזב."},
+ {k:"מאור עיניים",d:"דבר שמשמח את הלב וגורם לאדם אושר.",lit:"אור של העיניים.",ex:"הכלב החדש הוא <b>מאור עיניה</b> של אחותי."},
+ {k:"גבה עיניים",d:"התנהגות בגאווה והתנשאות כלפי אחרים.",lit:"עיניים גבוהות – מסתכל על אחרים מלמעלה.",ex:"אחרי שנבחר לקפטן הוא נהיה <b>גבה עיניים</b> ולא דיבר עם החברים."},
+ {k:"זרק חול בעיני הבריות",d:"הטעה אנשים וגרם להם להאמין במשהו שאינו נכון.",lit:"לזרוק חול לעיניים – כך שלא יראו טוב.",ex:"המוכר <b>זרק חול בעיני הבריות</b> כשאמר שהטלפון חדש, והוא היה משומש."}
+];
+const $=s=>document.querySelector(s);
+$('#einCards').innerHTML=E.map(e=>`<div class="card"><b>${e.k}</b> – ${e.d}<div class="ex">📌 משמעות מילולית: ${e.lit}<br>✍️ דוגמה: ${e.ex}</div></div>`).join('');
+let order=E.map((_,i)=>i);
+function drawFlash(){$('#flashCards').innerHTML=order.map(i=>`<div class="card flip"><div><b style="font-size:20px">${E[i].k}</b></div><div class="h">לחץ לפירוש</div><div class="b">${E[i].d}</div></div>`).join('');
+ document.querySelectorAll('.flip').forEach(c=>c.onclick=()=>c.classList.toggle('on'))}
+drawFlash();
+$('#shuffle').onclick=()=>{order.sort(()=>Math.random()-.5);drawFlash()};
+$('#hideAll').onclick=()=>document.querySelectorAll('.flip').forEach(c=>c.classList.remove('on'));
+
+const DRILL=[
+ {q:"מה פירוש \"למראית עין\"?",o:["כלפי חוץ; מה שנראה מבחוץ, גם אם המציאות שונה","לראות טוב מאוד","להסתכל ישר בעיניים","להטעות אנשים"],a:0,w:"למראית עין = מה שנראה מבחוץ."},
+ {q:"\"אחרי שזכה בפרס, הוא התחיל להתנהג כ___ ולא ענה לחברים\"",o:["גבה עיניים","מאור עיניים","עין טובה","למראית עין"],a:0,w:"התנשאות = גבה עיניים."},
+ {q:"\"הנכדה הקטנה היא ___ של סבתא\"",o:["מאור עיניה","גבת עיניה","למראית עין","זרק חול"],a:0,w:"מי שמשמח מאוד = מאור עיניים."},
+ {q:"\"הפוליטיקאי ___ כשהבטיח הבטחות שידע שלא יקיים\"",o:["זרק חול בעיני הבריות","הסתכל בעין טובה","היה מאור עיניים","היה גבה עיניים"],a:0,w:"הטעה אנשים = זרק חול בעיני הבריות."},
+ {q:"\"גם כשהחבר איחר, היא הסתכלה עליו ב___ והאמינה שהייתה לו סיבה\"",o:["עין טובה","גבה עיניים","למראית עין","מאור עיניים"],a:0,w:"לפרש לטובה = עין טובה."},
+ {q:"מה המשמעות המילולית של \"מאור עיניים\"?",o:["אור של העיניים","דבר שמשמח מאוד","התנשאות","הטעיה"],a:0,w:"מילולית: אור של העיניים. המשמעות המושאלת: דבר שמשמח מאוד."},
+ {q:"איזה ביטוי שלילי?",o:["גבה עיניים","עין טובה","מאור עיניים","אף אחד מהם"],a:0,w:"גבה עיניים מתאר התנשאות – שלילי."},
+ {q:"מה לא נכנס לסיפור המעשה?",o:["\"לדעתי זה הסיפור הכי טוב\"","מי הדמויות הראשיות","מה קרה בסוף","האירוע המרכזי"],a:0,w:"דעה אישית לא שייכת לתקציר."},
+ {q:"באיזה גוף כותבים את סיפור המעשה?",o:["גוף שלישי – הוא/היא/הם","גוף ראשון – אני","גוף שני – אתה","לא משנה"],a:0,w:"מספרים על הדמויות בגוף שלישי."},
+ {q:"מה הסדר הנכון של מבנה עלילה?",o:["פתיחה, סיבוך, שיא, סיום","שיא, פתיחה, סיום, סיבוך","סיום, שיא, סיבוך, פתיחה","סיבוך, סיום, פתיחה, שיא"],a:0,w:"פתיחה → סיבוך → שיא → סיום."},
+ {q:"\"המנהל אמר לכולם שהקבוצה בסדר גמור, אבל הסתיר שאין כסף לשלם לשחקנים\" – איזה ביטוי מתאים?",o:["זרק חול בעיני הבריות","עין טובה","מאור עיניים","גבה עיניים"],a:0,w:"הסתיר את האמת והטעה."},
+ {q:"באיזה משפט \"למראית עין\" כתוב נכון?",o:["למראית עין הם היו רגועים, אבל בפנים פחדו","הוא הסתכל למראית עין על הטלוויזיה","למראית עין זה משקפיים","היא שמה למראית עין טיפות"],a:0,w:"מבחוץ נראה דבר אחד, והמציאות אחרת."}
+];
+const OPEN=[
+ {q:"פרש את הביטוי \"עין טובה\" וכתוב משפט שבו תשתמש בו.",a:"<b>פירוש:</b> לראות את הדברים בצורה חיובית ולפרש אותם לטובה.<br><b>משפט:</b> המאמן הסתכל בעין טובה על השחקן הצעיר שהחמיץ, ועודד אותו להמשיך לנסות."},
+ {q:"פרש את הביטוי \"גבה עיניים\" וכתוב משפט שבו תשתמש בו.",a:"<b>פירוש:</b> התנהגות בגאווה והתנשאות כלפי אחרים.<br><b>משפט:</b> אחרי שעלה לנבחרת, הוא נהיה גבה עיניים והפסיק לשחק עם החברים מהשכונה."},
+ {q:"מה ההבדל בין המשמעות המילולית למשמעות המושאלת של \"זרק חול בעיני הבריות\"?",a:"<b>מילולית:</b> לזרוק חול לעיניים של אנשים, כך שלא יוכלו לראות.<br><b>מושאלת:</b> הטעה אנשים וגרם להם להאמין במשהו שאינו נכון."},
+ {q:"פרש את הביטוי \"למראית עין\" והסבר במה הוא שונה מ\"זרק חול בעיני הבריות\".",a:"<b>למראית עין</b> – כלפי חוץ; מה שנראה מבחוץ, גם אם המציאות שונה. הוא מתאר רק את הפער בין מה שנראה לבין האמת.<br><b>זרק חול בעיני הבריות</b> – הטעה אנשים בכוונה. כאן מישהו פעיל ומטעה אחרים."},
+ {q:"כתוב משפט עם הביטוי \"מאור עיניים\".",a:"דוגמה: הזכייה בגביע הייתה מאור עיניים לאוהדים שחיכו לה שנים.<br><span class=\"small\">בדוק: במשפט שלך הביטוי מתאר משהו שגורם לשמחה גדולה.</span>"},
+ {q:"מה צריך להופיע בסיפור המעשה? כתוב 4 דברים.",a:"1. מי הדמויות הראשיות, איפה ומתי. 2. הבעיה או האירוע המרכזי. 3. מה קרה בעקבותיו, לפי הסדר. 4. איך הסיפור נגמר. <span class=\"small\">(בגוף שלישי, בקצרה, בלי דעה אישית.)</span>"}
+];
+function quiz(el,list,scoreEl){let right=0,done=0;el.innerHTML=list.map((q,i)=>{const p=q.o.map((_,k)=>k).sort(()=>Math.random()-.5);
+  return `<div class="q" data-i="${i}"><div class="n">שאלה ${i+1} מתוך ${list.length}</div><div class="t">${q.q}</div><div class="opts">${p.map(k=>`<button class="opt" data-k="${k}">${q.o[k]}</button>`).join('')}</div><div class="fb"></div></div>`}).join('');
+ if(scoreEl)scoreEl.textContent='';
+ el.querySelectorAll('.q').forEach(box=>{const q=list[+box.dataset.i];let first=true;
+  box.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(box.dataset.done)return;const ok=+b.dataset.k===q.a;
+   b.classList.add(ok?'ok':'bad');const fb=box.querySelector('.fb');fb.classList.add('on');
+   if(ok){box.dataset.done=1;done++;if(first)right++;fb.innerHTML='✅ נכון! '+q.w;
+     if(scoreEl&&done===list.length)scoreEl.textContent=`סיימת: ${right} מתוך ${list.length} נכונות בניסיון הראשון ${right>=list.length-1?'– מוכן למבחן! 💪':right>=list.length*0.7?'– כמעט שם, תחזור על מה שטעית 👍':'– כדאי לעבור שוב על הביטויים 📖'}`}
+   else{fb.innerHTML='❌ לא בדיוק – נסה שוב.';first=false}})})}
+quiz($('#drillQ'),DRILL,$('#drillScore'));
+$('#openQ').innerHTML=OPEN.map((o,i)=>`<div class="q"><div class="t">${i+1}. ${o.q}</div><button class="btn ghost" data-o="${i}">תשובה לדוגמה</button><div class="ans" id="ans${i}">${o.a}</div></div>`).join('');
+document.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>document.getElementById('ans'+b.dataset.o).classList.toggle('on'));
+const CH=["כתבתי לפי סדר האירועים בסיפור","הזכרתי מי הדמויות הראשיות, איפה ומתי","הזכרתי את הבעיה או האירוע המרכזי","הזכרתי איך הסיפור נגמר","כתבתי בגוף שלישי","לא כתבתי דעה אישית","כתבתי במילים שלי, בלי להעתיק","השתמשתי במילות קישור (לאחר מכן, בעקבות זאת, בסוף...)"];
+$('#chk').innerHTML=CH.map((c,i)=>`<label><input type="checkbox" data-c="${i}"> ${c}</label>`).join('');
+const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const ta=$('#summary');ta.value=LS.get('lit-summary')||'';ta.oninput=()=>LS.set('lit-summary',ta.value);
+const TEST=()=>[...DRILL].sort(()=>Math.random()-.5).slice(0,10);
+quiz($('#testQ'),TEST(),$('#testScore'));
+$('#retest').onclick=()=>{quiz($('#testQ'),TEST(),$('#testScore'));$('#test').scrollIntoView({behavior:'smooth'})};
+</script>
+</body>
+</html>
