@@ -28,6 +28,7 @@ Do not refactor the source files without Ron asking.
 
 ## Netlify credits (team Brightman: 300 credits/month, each production deploy = 15 = ~20 deploys/month)
 - **Until 2026-12-29 only ONE deploy is left (Ron, 2026-12-20): do NOT push code to `main` unless it is truly unavoidable (real breakage for Ben). Do everything possible via the API (no deploy); commit code locally and hold it. `*.md`-only pushes are skipped by `ignore` and are OK.**
+- Waiting for the next deploy (after 12-29): branch `hold-after-1229` (sync downloads only when the vault changed; tested). Merge it into `main` together with the next needed code change.
 - Every push to `main` is a deploy. Batch all changes of a work round into ONE push; never push fix-by-fix.
 - Content (lessons, reports, readings additions) goes through `/api/school` / the vault API (Blobs) — no deploy. Do not add content by editing `learn.json`/`readings.json` unless code must change anyway.
 - `netlify.toml` `ignore` skips deploys when only `*.md` files changed.
