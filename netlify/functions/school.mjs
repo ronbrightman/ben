@@ -50,7 +50,8 @@ function cleanCourse(c) {
   const id = "w-" + String(c.id).replace(/^w-/, "").replace(/[^\w-]/g, "").slice(0, 40);
   const lessons = c.lessons.slice(0, 8).map((l, i) => {
     const steps = (Array.isArray(l.steps) ? l.steps : []).map(cleanStep).filter(Boolean).slice(0, 30);
-    return { id: id + "-" + (String(l.id || i).replace(/[^\w-]/g, "").slice(0, 20) || i), title: str(l.title, 80) || "שיעור", steps };
+    const lid = String(l.id || i).replace(id + "-", "").replace(/[^\w-]/g, "").slice(0, 20) || i; // מזהה מלא שנשלח שוב לא יוכפל
+    return { id: id + "-" + lid, title: str(l.title, 80) || "שיעור", steps };
   }).filter((l) => l.steps.some((s) => s.t !== "card"));
   if (!lessons.length) return null;
   return { id, icon: str(c.icon, 4) || "🏫", title: str(c.title, 60) || "מבית הספר", desc: str(c.desc, 160), lessons, review: !!c.review, added: new Date().toISOString() };
