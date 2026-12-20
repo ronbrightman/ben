@@ -220,10 +220,10 @@ async function push(){if(!cloud()||!code||!dirty||pushing)return;pushing=true;di
   catch(e){dirty=true;cacheIt();setNet(false);setTimeout(push,8000)}
   pushing=false;if(dirty)push()}
 async function pull(force){if(!cloud()||!code)return;if((dirty||pushing)&&!force)return;if(!force&&document.querySelector('.ov'))return;
-  try{const res=await fetch(`${API}?code=${encodeURIComponent(code)}`,{cache:'no-store'});
+  try{const res=await fetch(`${API}?code=${encodeURIComponent(code)}${!force&&ver?'&have='+encodeURIComponent(ver):''}`,{cache:'no-store'});
     if(res.status===403){badCode();return}if(res.status===404){noApi=true;return}if(!res.ok)throw new Error('http '+res.status);
     const row=await res.json();
-    if(force||row.version!==ver){const empty=!row.data||!row.data.tasks;ver=row.version;base=clone(row.data);S=migrate(clone(row.data));dirty=false;cacheIt();
+    if(!row.same&&(force||row.version!==ver)){const empty=!row.data||!row.data.tasks;ver=row.version;base=clone(row.data);S=migrate(clone(row.data));dirty=false;cacheIt();
       if(force)document.querySelectorAll('.ov').forEach(o=>o.remove());render();if(empty)save();if(!force)hwPop()}
     setNet(true)}catch(e){setNet(false)}}
 function badCode(){lsSet(CODEKEY,'');code=null;askCode('הקוד לא נמצא. בקש מאבא את הלינק הנכון')}

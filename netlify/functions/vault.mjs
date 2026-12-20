@@ -20,6 +20,9 @@ export default async (req) => {
   if (req.method === "GET") {
     const code = new URL(req.url).searchParams.get("code") || "";
     if ((await sha256(code)) !== CODE_HASH) return json({ error: "bad_code" }, 403);
+    // הלקוח שולח have=<גרסה>; אם לא השתנה כלום מחזירים תשובה קטנה בלי הנתונים (חוסך תעבורה/קרדיטים)
+    const have = new URL(req.url).searchParams.get("have");
+    if (have) { const m = await store.getMetadata("state"); if (m && m.etag === have) return json({ version: m.etag, same: true }); }
     const r = await store.getWithMetadata("state", { type: "json" });
     if (!r) return json({ data: null, version: "" });
     return json({ data: r.data, version: r.etag });
