@@ -32,3 +32,4 @@ Do not refactor the source files without Ron asking.
 - `netlify.toml` `ignore` skips deploys when only `*.md` files changed.
 - Small, non-urgent tweaks (Ron, 2026-12-16): commit locally and HOLD the push until the next change Ron asks for; ship them together. Push right away only for real bugs/breakage or things Ron needs now. Tell Ron what is waiting.
 - Standing rule (Ron, 2026-12-18): lesson cards/questions about shapes, coordinates, lengths, area/perimeter or angles carry a `fig` so the app draws them (`figSvg` in index.html; spec: axes, pts, polys, segs, texts). Never draw something that gives the answer away.
+- Standing rule (Ron, 2026-12-20): the daily learning goal stays 80 stars ALWAYS (xpPct=0, no weekly growth). Difficulty grows through harder questions / fewer stars per item, never a higher goal.
