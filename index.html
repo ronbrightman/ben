@@ -449,7 +449,9 @@ setInterval(()=>{if(!lsess||learnTest||document.hidden||!document.querySelector(
 let MKT=null,MKTERR=false,mktBusy=false;
 const usd=v=>'$'+(Math.round(num(v)*100)/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const qp=s=>MKT&&MKT.quotes&&MKT.quotes[s]?MKT.quotes[s].price:null;
-async function mktLoad(syms,force){if(mktBusy&&!force)return;mktBusy=true;try{const r=await fetch('/api/market?s='+encodeURIComponent((syms||[]).join(',')));if(!r.ok)throw 0;const j=await r.json();MKT={t:Date.now(),usdils:j.usdils,quotes:Object.assign({},MKT&&MKT.quotes,j.quotes)};MKTERR=!j.usdils}catch(e){MKTERR=true}mktBusy=false;if(route==='invest'&&!document.querySelector('.ov'))render()}
+async function mktLoad(syms,force){if(mktBusy&&!force)return;mktBusy=true;try{const r=await fetch('/api/market?s='+encodeURIComponent((syms||[]).join(',')));if(!r.ok)throw 0;const j=await r.json();MKT={t:Date.now(),usdils:j.usdils,quotes:Object.assign({},MKT&&MKT.quotes,j.quotes)};MKTERR=!j.usdils}catch(e){MKTERR=true}mktBusy=false;if(route==='invest'){if(document.querySelector('.ov'))mktPend=true;else render()}}
+// מחיר שהגיע בזמן שפופאפ היה פתוח: מציירים מחדש ברגע שהפופאפ נסגר (אחרת נשאר "עכשיו …")
+let mktPend=false;setInterval(()=>{if(mktPend&&!document.querySelector('.ov')){mktPend=false;if(route==='invest')render()}},1000);
 // קופת השקעות (בדולרים): הפקדות (S.wallet) פחות הזמנות שנקנו/ממתינות + תמורת מכירות
 const walletUSD=()=>{let b=S.wallet.reduce((a,x)=>a+num(x.usd),0);S.invest.forEach(x=>{if(x.src!=='wallet'||x.status==='cancel')return;b-=num(x.usd);if(x.status==='sold')b+=num(x.sellUsd)});return Math.round(b*100)/100};
 // בכל 1 לחודש: סכום קבוע עובר מהקופה (₪) לקופת ההשקעות ($) לפי שער היום. מזהה קבוע לכל חודש — שני מכשירים לא יכפילו

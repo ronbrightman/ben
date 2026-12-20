@@ -7,7 +7,7 @@ const j = (obj, maxAge) =>
     headers: {
       "content-type": "application/json",
       "cache-control": "public, max-age=60",
-      "netlify-cdn-cache-control": `public, s-maxage=${maxAge}, stale-while-revalidate=600`,
+      "netlify-cdn-cache-control": `public, s-maxage=${maxAge}${maxAge >= 60 ? ", stale-while-revalidate=600" : ""}`,
     },
   });
 
@@ -64,7 +64,8 @@ export default async (req) => {
   const [f, ...qs] = await Promise.all([fx(), ...syms.map(quote)]);
   const quotes = {};
   syms.forEach((s, i) => qs[i] && (quotes[s] = qs[i]));
-  return j({ ...f, quotes }, 300);
+  // מחיר שנכשל (Yahoo לא ענה) לא נשמר במטמון 5 דקות: מטמון קצר כדי שהבקשה הבאה תנסה שוב
+  return j({ ...f, quotes }, f.usdils && Object.keys(quotes).length === syms.length ? 300 : 20);
 };
 
 export const config = { path: "/api/market" };
