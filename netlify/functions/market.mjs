@@ -7,7 +7,7 @@ const j = (obj, maxAge) =>
     headers: {
       "content-type": "application/json",
       "cache-control": "public, max-age=60",
-      "netlify-cdn-cache-control": `public, s-maxage=${maxAge}, stale-while-revalidate=600`,
+      "netlify-cdn-cache-control": `public, s-maxage=${maxAge}${maxAge >= 60 ? ", stale-while-revalidate=600" : ""}`,
     },
   });
 
@@ -27,13 +27,19 @@ async function fx() {
 
 async function quote(sym) {
   try {
-    const r = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?range=1d&interval=1d`, {
+    // כולל מסחר לפני פתיחה ואחרי סגירה (04:00–20:00 שעון ניו יורק), כמו באיטורו
+    const r = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?range=1d&interval=5m&includePrePost=true`, {
       headers: UA,
       signal: AbortSignal.timeout(7000),
     });
-    const m = (await r.json()).chart.result[0].meta;
-    if (m && m.regularMarketPrice)
-      return { price: m.regularMarketPrice, name: m.longName || m.shortName || sym, currency: m.currency, time: m.regularMarketTime };
+    const res = (await r.json()).chart.result[0], m = res.meta;
+    if (m && m.regularMarketPrice) {
+      const ts = res.timestamp || [], cl = (res.indicators && res.indicators.quote && res.indicators.quote[0] && res.indicators.quote[0].close) || [];
+      let i = cl.length - 1;
+      while (i >= 0 && !(cl[i] > 0)) i--;
+      const ext = i >= 0 && ts[i] > m.regularMarketTime;
+      return { price: ext ? cl[i] : m.regularMarketPrice, ext, regular: m.regularMarketPrice, name: m.longName || m.shortName || sym, currency: m.currency, time: ext ? ts[i] : m.regularMarketTime };
+    }
   } catch {}
   return null;
 }
@@ -64,7 +70,8 @@ export default async (req) => {
   const [f, ...qs] = await Promise.all([fx(), ...syms.map(quote)]);
   const quotes = {};
   syms.forEach((s, i) => qs[i] && (quotes[s] = qs[i]));
-  return j({ ...f, quotes }, 300);
+  // מחיר שנכשל (Yahoo לא ענה) לא נשמר במטמון 5 דקות: מטמון קצר כדי שהבקשה הבאה תנסה שוב
+  return j({ ...f, quotes }, f.usdils && Object.keys(quotes).length === syms.length ? 300 : 20);
 };
 
 export const config = { path: "/api/market" };
